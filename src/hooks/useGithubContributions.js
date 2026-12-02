@@ -1,9 +1,26 @@
 import { useState, useEffect } from 'react'
 
-const CACHE_KEY = 'gh_contributions_cache_v5_daily'
+const CACHE_KEY = 'gh_contributions_cache_v7'
 const CACHE_TTL_MS = 60 * 60 * 1000 // 1 hour
 const WEEKS_COUNT = 26 // Last 6 months (26 weeks)
 const DAILY_STATS_DAYS = 28 // Last 28 days for the dynamic telemetry line wave chart
+
+function getLocalDateKey() {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+function isValidPayload(data) {
+  return (
+    data &&
+    typeof data.totalContributions === 'number' &&
+    Array.isArray(data.weeks) &&
+    data.weeks.length > 0
+  )
+}
 
 function getMaxCount(weeks) {
   const counts = weeks.flatMap(w => w.contributionDays.map(d => d.contributionCount))
@@ -81,14 +98,32 @@ function computeTotal(weeks) {
 }
 
 function buildRecentDaily(allWeeks, count = DAILY_STATS_DAYS) {
-  const allDays = (allWeeks || []).flatMap(w => w.contributionDays || [])
+  const allDays = (allWeeks || [])
+    .flatMap(w => w.contributionDays || [])
+    .filter(d => d && typeof d.date === 'string')
+    .sort((a, b) => a.date.localeCompare(b.date))
   const recent = allDays.slice(-count)
   return recent.map(d => ({
     date: d.date,
     dayNumber: parseInt(d.date.split('-')[2], 10),
-    count: d.contributionCount || 0,
+    count: Number(d.contributionCount) || 0,
     weekday: d.weekday,
   }))
+}
+
+function deriveState(data) {
+  const recentWeeks = (data.weeks || []).slice(-WEEKS_COUNT)
+  return {
+    grid: buildGrid(recentWeeks),
+    days: buildDays(recentWeeks),
+    monthLabels: buildMonthLabels(recentWeeks),
+    recentDaily: buildRecentDaily(data.weeks || []),
+    total: data.totalContributions,
+    sixMonthTotal: computeTotal(recentWeeks),
+    restrictedCount: data.restrictedContributionsCount ?? 0,
+    loading: false,
+    error: null,
+  }
 }
 
 export function useGithubContributions() {
@@ -98,6 +133,8 @@ export function useGithubContributions() {
     monthLabels: null,
     recentDaily: null,
     total: null,
+    sixMonthTotal: null,
+    restrictedCount: 0,
     loading: true,
     error: null,
   })
@@ -106,26 +143,24 @@ export function useGithubContributions() {
     let cancelled = false
 
     async function load() {
-      // 1. Check session cache first
+      const todayKey = getLocalDateKey()
+
+      // 1. Check session cache first (validate shape, TTL, and day rollover)
       try {
         const raw = sessionStorage.getItem(CACHE_KEY)
         if (raw) {
-          const { data, ts } = JSON.parse(raw)
-          if (Date.now() - ts < CACHE_TTL_MS) {
-            const recentWeeks = (data.weeks || []).slice(-WEEKS_COUNT)
+          const { data, ts, dayKey } = JSON.parse(raw)
+          if (
+            isValidPayload(data) &&
+            dayKey === todayKey &&
+            Date.now() - ts < CACHE_TTL_MS
+          ) {
             if (!cancelled) {
-              setState({
-                grid: buildGrid(recentWeeks),
-                days: buildDays(recentWeeks),
-                monthLabels: buildMonthLabels(recentWeeks),
-                recentDaily: buildRecentDaily(data.weeks || []),
-                total: computeTotal(recentWeeks),
-                loading: false,
-                error: null,
-              })
+              setState(deriveState(data))
             }
             return
           }
+          sessionStorage.removeItem(CACHE_KEY)
         }
       } catch {
         // Ignore cache parse errors
@@ -134,29 +169,37 @@ export function useGithubContributions() {
       // 2. Fetch from secure API route
       try {
         const res = await fetch('/api/github-contributions')
-        if (!res.ok) throw new Error(`API returned ${res.status}`)
+        if (!res.ok) {
+          let errMsg = `API returned ${res.status}`
+          try {
+            const errBody = await res.json()
+            if (errBody?.error) errMsg = errBody.error
+          } catch { /* non-JSON error body */ }
+          throw new Error(errMsg)
+        }
+
         const data = await res.json()
+        if (!isValidPayload(data)) {
+          throw new Error('Invalid contribution data received from API')
+        }
 
         try {
-          sessionStorage.setItem(CACHE_KEY, JSON.stringify({ data, ts: Date.now() }))
+          sessionStorage.setItem(
+            CACHE_KEY,
+            JSON.stringify({ data, ts: Date.now(), dayKey: todayKey })
+          )
         } catch { /* full */ }
 
-        const recentWeeks = (data.weeks || []).slice(-WEEKS_COUNT)
-
         if (!cancelled) {
-          setState({
-            grid: buildGrid(recentWeeks),
-            days: buildDays(recentWeeks),
-            monthLabels: buildMonthLabels(recentWeeks),
-            recentDaily: buildRecentDaily(data.weeks || []),
-            total: computeTotal(recentWeeks),
-            loading: false,
-            error: null,
-          })
+          setState(deriveState(data))
         }
       } catch (err) {
         if (!cancelled) {
-          setState(prev => ({ ...prev, loading: false, error: err.message }))
+          setState(prev => ({
+            ...prev,
+            loading: false,
+            error: err.message || 'Failed to fetch contributions',
+          }))
         }
       }
     }

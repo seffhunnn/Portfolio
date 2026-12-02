@@ -3,9 +3,6 @@ import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  // Load .env so the dev middleware can access GITHUB_TOKEN server-side
-  const env = loadEnv(mode, process.cwd(), '')
-
   return {
     plugins: [
       react(),
@@ -14,12 +11,24 @@ export default defineConfig(({ mode }) => {
         name: 'github-contributions-api',
         configureServer(server) {
           server.middlewares.use('/api/github-contributions', async (req, res) => {
-            const token = env.GITHUB_TOKEN
-            const username = env.GITHUB_USERNAME || 'seffhunnn'
+            if (req.method !== 'GET') {
+              res.writeHead(405, { 'Content-Type': 'application/json' })
+              res.end(JSON.stringify({ error: 'Method not allowed' }))
+              return
+            }
 
-            if (!token || token === 'your_github_token_here') {
+            // Reload .env on each request in dev so token updates apply immediately
+            const env = loadEnv(mode, process.cwd(), '')
+            const token = (env.GITHUB_TOKEN || process.env.GITHUB_TOKEN || '').trim()
+            const username = (env.GITHUB_USERNAME || process.env.GITHUB_USERNAME || 'seffhunnn').trim()
+
+            if (
+              !token ||
+              token === 'your_github_token_here' ||
+              token === 'your_github_personal_access_token_here'
+            ) {
               res.writeHead(500, { 'Content-Type': 'application/json' })
-              res.end(JSON.stringify({ error: 'GITHUB_TOKEN not set in .env' }))
+              res.end(JSON.stringify({ error: 'GITHUB_TOKEN not configured in .env' }))
               return
             }
 
@@ -27,6 +36,8 @@ export default defineConfig(({ mode }) => {
               query($username: String!) {
                 user(login: $username) {
                   contributionsCollection {
+                    restrictedContributionsCount
+                    hasAnyRestrictedContributions
                     contributionCalendar {
                       totalContributions
                       weeks {
@@ -58,6 +69,14 @@ export default defineConfig(({ mode }) => {
                 body: JSON.stringify({ query, variables: { username } }),
               })
 
+              if (!ghRes.ok) {
+                const text = await ghRes.text()
+                console.error('GitHub API error:', ghRes.status, text)
+                res.writeHead(502, { 'Content-Type': 'application/json' })
+                res.end(JSON.stringify({ error: `GitHub API request failed (${ghRes.status})` }))
+                return
+              }
+
               const data = await ghRes.json()
 
               if (data.errors) {
@@ -66,8 +85,13 @@ export default defineConfig(({ mode }) => {
                 return
               }
 
-              const calendar = data?.data?.user?.contributionsCollection?.contributionCalendar
-              if (!calendar) {
+              const collection = data?.data?.user?.contributionsCollection
+              const calendar = collection?.contributionCalendar
+              if (
+                !calendar ||
+                typeof calendar.totalContributions !== 'number' ||
+                !Array.isArray(calendar.weeks)
+              ) {
                 res.writeHead(502, { 'Content-Type': 'application/json' })
                 res.end(JSON.stringify({ error: 'Unexpected response shape' }))
                 return
@@ -79,6 +103,8 @@ export default defineConfig(({ mode }) => {
               })
               res.end(JSON.stringify({
                 totalContributions: calendar.totalContributions,
+                restrictedContributionsCount: collection.restrictedContributionsCount ?? 0,
+                hasAnyRestrictedContributions: Boolean(collection.hasAnyRestrictedContributions),
                 weeks: calendar.weeks,
                 months: calendar.months,
               }))

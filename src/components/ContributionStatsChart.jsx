@@ -1,7 +1,15 @@
 import { useState } from 'react'
 
-export default function ContributionStatsChart({ dailyData = [], loading = false }) {
+export default function ContributionStatsChart({ dailyData = [], loading = false, error = null }) {
   const [hoveredPoint, setHoveredPoint] = useState(null)
+
+  if (error && !loading) {
+    return (
+      <div className="flex items-center justify-center w-full h-full font-mono text-[11px] text-red-400/90 select-none text-center px-2">
+        Unable to load daily activity ({error})
+      </div>
+    )
+  }
 
   // Safe data extraction
   const data = Array.isArray(dailyData) ? dailyData : []

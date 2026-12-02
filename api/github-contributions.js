@@ -4,17 +4,23 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' })
   }
 
-  const token = process.env.GITHUB_TOKEN
-  if (!token) {
-    return res.status(500).json({ error: 'GITHUB_TOKEN environment variable is not set' })
+  const token = process.env.GITHUB_TOKEN?.trim()
+  if (
+    !token ||
+    token === 'your_github_token_here' ||
+    token === 'your_github_personal_access_token_here'
+  ) {
+    return res.status(500).json({ error: 'GITHUB_TOKEN environment variable is not configured' })
   }
 
-  const username = process.env.GITHUB_USERNAME || 'seffhunnn'
+  const username = (process.env.GITHUB_USERNAME || 'seffhunnn').trim()
 
   const query = `
     query($username: String!) {
       user(login: $username) {
         contributionsCollection {
+          restrictedContributionsCount
+          hasAnyRestrictedContributions
           contributionCalendar {
             totalContributions
             weeks {
@@ -59,17 +65,24 @@ export default async function handler(req, res) {
       return res.status(502).json({ error: 'GitHub GraphQL error', details: data.errors })
     }
 
-    const calendar = data?.data?.user?.contributionsCollection?.contributionCalendar
-    if (!calendar) {
+    const collection = data?.data?.user?.contributionsCollection
+    const calendar = collection?.contributionCalendar
+    if (
+      !calendar ||
+      typeof calendar.totalContributions !== 'number' ||
+      !Array.isArray(calendar.weeks)
+    ) {
       return res.status(502).json({ error: 'Unexpected GitHub API response shape' })
     }
 
-    // Cache for 1 hour via CDN/browser
-    res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400')
+    // Cache for 15 minutes via CDN/browser so new contributions appear promptly
+    res.setHeader('Cache-Control', 's-maxage=900, stale-while-revalidate=3600')
     res.setHeader('Access-Control-Allow-Origin', '*')
 
     return res.status(200).json({
       totalContributions: calendar.totalContributions,
+      restrictedContributionsCount: collection.restrictedContributionsCount ?? 0,
+      hasAnyRestrictedContributions: Boolean(collection.hasAnyRestrictedContributions),
       weeks: calendar.weeks,
       months: calendar.months,
     })

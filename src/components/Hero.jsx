@@ -58,11 +58,11 @@ function getFallbackDays() {
 }
 
 export default function Hero() {
-  const { grid: liveGrid, days: liveDays, monthLabels: liveMonthLabels, recentDaily: liveRecentDaily, total: liveTotal, loading: contribLoading } = useGithubContributions()
+  const { grid: liveGrid, days: liveDays, monthLabels: liveMonthLabels, recentDaily: liveRecentDaily, total: liveTotal, sixMonthTotal: liveSixMonthTotal, loading: contribLoading, error: contribError } = useGithubContributions()
   const [currentTime, setCurrentTime] = useState('')
   const [tooltip, setTooltip] = useState({ visible: false, date: '', count: 0, vx: 0, vy: 0 })
   // Single shared ready flag — both panels flip to live state at exactly the same time
-  const isDataReady = !contribLoading && Boolean(liveGrid && liveRecentDaily)
+  const isDataReady = !contribLoading && !contribError && Boolean(liveGrid && liveRecentDaily)
 
   // Fallback placeholder grid (26 weeks = 6 months)
   const placeholderGrid = Array.from({ length: 26 }, () => Array(7).fill(0))
@@ -86,6 +86,7 @@ export default function Hero() {
   const monthLabels = liveMonthLabels ?? fallbackMonthLabels
   const recentDaily = liveRecentDaily ?? placeholderDaily
   const totalContributions = liveTotal ?? null
+  const sixMonthContributions = liveSixMonthTotal ?? null
 
   useEffect(() => {
     const updateClock = () => {
@@ -196,9 +197,13 @@ export default function Hero() {
                     className="text-[10px] sm:text-[11px] text-zinc-300 font-sans mt-1 select-none"
                     style={{ textShadow: '0 1px 6px rgba(0,0,0,0.95)' }}
                   >
-                    {personal.status || "CSE Undergrad '27"} · {totalContributions != null ? (
+                    {personal.status || "CSE Undergrad '27"} · {contribLoading ? (
+                      'loading contributions…'
+                    ) : contribError ? (
+                      <span className="text-red-400/90">contributions unavailable</span>
+                    ) : totalContributions != null ? (
                       <><span className="font-bold text-white">{totalContributions.toLocaleString()}</span>{' contributions this year'}</>
-                    ) : 'loading contributions…'}
+                    ) : 'contributions unavailable'}
                   </div>
                 </motion.div>
               </div>
@@ -363,7 +368,7 @@ export default function Hero() {
               </div>
 
               <div className="w-full h-[175px] p-2.5 sm:p-3 rounded-xl bg-black/40 border border-zinc-900/80 backdrop-blur-sm flex items-center">
-                <ContributionStatsChart dailyData={recentDaily} loading={!isDataReady} />
+                <ContributionStatsChart dailyData={recentDaily} loading={contribLoading} error={contribError} />
               </div>
 
               <div className="flex items-center justify-between text-[10px] text-zinc-500 mt-0.5 select-none">
@@ -428,7 +433,7 @@ export default function Hero() {
                       <div key={cIdx} className="flex flex-col" style={{ gap: '3px' }}>
                         {col.map((level, rIdx) => {
                           const dayData = days[cIdx]?.[rIdx]
-                          const isGridLoading = !isDataReady
+                          const isGridLoading = contribLoading
                           return (
                             <div
                               key={rIdx}
@@ -439,6 +444,7 @@ export default function Hero() {
                                 ...(isGridLoading ? { animationDelay: `${((cIdx % 6) * 0.12 + (rIdx % 4) * 0.08).toFixed(2)}s` } : {})
                               }}
                               onMouseEnter={e => {
+                                if (contribError || isGridLoading) return
                                 e.currentTarget.style.transform = 'scale(1.28)'
                                 e.currentTarget.style.zIndex = '20'
                                 const rect = e.currentTarget.getBoundingClientRect()
@@ -518,8 +524,10 @@ export default function Hero() {
                 <div>
                   {contribLoading ? (
                     <span className="text-zinc-600 animate-pulse">Fetching contributions…</span>
+                  ) : contribError ? (
+                    <span className="text-red-400/90" title={contribError}>Failed to load contributions</span>
                   ) : (
-                    <><span className="font-semibold text-zinc-300">{totalContributions != null ? totalContributions.toLocaleString() : '—'}</span> contributions (6 mos)</>
+                    <><span className="font-semibold text-zinc-300">{sixMonthContributions != null ? sixMonthContributions.toLocaleString() : '—'}</span> contributions (6 mos)</>
                   )}
                 </div>
                 <div className="flex items-center gap-1.5">
