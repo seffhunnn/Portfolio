@@ -261,7 +261,7 @@ export default function DynamicBackground() {
       <div className="absolute inset-0 flex justify-center pointer-events-none overflow-hidden">
         <div
           ref={layer2Ref}
-          className="w-full max-w-[1020px] h-full relative will-change-transform transform-gpu"
+          className="w-full max-w-[1160px] h-full relative will-change-transform transform-gpu"
         >
           {/* Subtle center floating curves */}
           <svg
@@ -306,7 +306,7 @@ export default function DynamicBackground() {
 
       {/* Layer 3: Translucent Diffused Center Backdrop (Gives the "noticed, not properly seen" ghostly diffusion) */}
       <div className="absolute inset-0 flex justify-center pointer-events-none">
-        <div className="w-full max-w-[1020px] h-full bg-[#000000]/65 relative" />
+        <div className="w-full max-w-[1160px] h-full bg-[#000000]/65 relative" />
       </div>
     </div>
   )

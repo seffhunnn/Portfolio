@@ -9,7 +9,7 @@ import Projects from './components/Projects'
 import Social from './components/Social'
 import Footer from './components/Footer'
 import DynamicBackground from './components/DynamicBackground'
-import CursorCat from './components/CursorCat'
+// import CursorCat from './components/CursorCat'
 
 export default function App() {
   useSmoothScroll()
@@ -19,8 +19,8 @@ export default function App() {
       {/* Dynamic Layered Illustration Background */}
       <DynamicBackground />
 
-      {/* Oneko.js Desktop Cat Easter Egg */}
-      <CursorCat />
+      {/* Oneko.js Desktop Cat Easter Egg (disabled for now) */}
+      {/* <CursorCat /> */}
 
       <Navbar />
       

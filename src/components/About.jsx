@@ -7,11 +7,11 @@ export default function About() {
 
   return (
     <section id="about" className="pt-6 pb-2 sm:pt-8 sm:pb-3 relative z-10">
-      <div className="max-w-[940px] mx-auto px-5 sm:px-8">
+      <div className="max-w-[1080px] mx-auto px-5 sm:px-8">
         
         {/* Section Heading */}
         <div className="flex items-center gap-2.5 mb-2.5 sm:mb-3">
-          <span className="w-0.5 h-3.5 rounded-full bg-[#ffdd00]" />
+          <span className="w-0.5 h-3.5 rounded-full bg-[var(--accent)] transition-colors duration-300" />
           <h2 className="text-[16px] sm:text-[18px] font-bold text-zinc-100 tracking-tight">
             Who Am I ?
           </h2>
@@ -64,7 +64,7 @@ export default function About() {
           >
             {/* Left Icon: Solid Filled Warm Amber Sparkles Icon */}
             <div className="shrink-0 w-6 h-6 flex items-center justify-center pt-0.5 select-none">
-              <Sparkles size={19} className="text-amber-400 fill-amber-400/90" />
+              <Sparkles size={19} className="text-[var(--accent)] fill-[var(--accent)] opacity-90 transition-colors duration-300" />
             </div>
 
             {/* Right Content */}

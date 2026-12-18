@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
-import { Mail, Heart, FileDown, ArrowDown } from 'lucide-react'
+import { Mail, Heart, FileDown, ArrowDown, Check } from 'lucide-react'
 import { personal } from '../data'
 import profileImage from '../assets/profile.png'
 import coverGif from '../assets/7F2HFcT5Ww7C5rRjso.webp'
 import { useGithubContributions } from '../hooks/useGithubContributions'
 import ContributionStatsChart from './ContributionStatsChart'
+import PixelSpaceScene from './PixelSpaceScene'
+import { ACCENT_SWATCHES, getSavedAccent, setSavedAccent } from '../utils/accentTheme'
 
 const GithubIcon = ({ size = 14 }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor">
@@ -41,7 +43,7 @@ function getFallbackDays() {
   const weeksCount = 26
   const now = new Date()
   const currentDayOfWeek = now.getDay()
-  
+
   return Array.from({ length: weeksCount }, (_, w) => {
     return Array.from({ length: 7 }, (_, d) => {
       const daysAgo = (weeksCount - 1 - w) * 7 + (currentDayOfWeek - d)
@@ -60,6 +62,7 @@ function getFallbackDays() {
 export default function Hero() {
   const { grid: liveGrid, days: liveDays, monthLabels: liveMonthLabels, recentDaily: liveRecentDaily, total: liveTotal, sixMonthTotal: liveSixMonthTotal, loading: contribLoading, error: contribError } = useGithubContributions()
   const [currentTime, setCurrentTime] = useState('')
+  const [selectedAccent, setSelectedAccent] = useState(() => getSavedAccent())
   const [tooltip, setTooltip] = useState({ visible: false, date: '', count: 0, vx: 0, vy: 0 })
   // Single shared ready flag — both panels flip to live state at exactly the same time
   const isDataReady = !contribLoading && !contribError && Boolean(liveGrid && liveRecentDaily)
@@ -88,6 +91,23 @@ export default function Hero() {
   const totalContributions = liveTotal ?? null
   const sixMonthContributions = liveSixMonthTotal ?? null
 
+  const handleSelectAccent = (swatch) => {
+    const applied = setSavedAccent(swatch.hex)
+    setSelectedAccent(applied)
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('portfolio:palette-selected', {
+          detail: {
+            id: swatch.id,
+            label: swatch.label,
+            hex: swatch.hex,
+            accent: swatch.accent,
+          },
+        })
+      )
+    }
+  }
+
   useEffect(() => {
     const updateClock = () => {
       const now = new Date()
@@ -100,26 +120,19 @@ export default function Hero() {
     const timer = setInterval(updateClock, 1000)
     return () => clearInterval(timer)
   }, [])
-  
-  // Amber/yellow portfolio theme — matches the campfire palette
+
+  // Dynamic accent portfolio theme
   const squareColors = {
     0: 'bg-[#111111] border border-[#1a1a1a]',
-    1: 'bg-[#3d2800] border border-[#3d2800]/30',
-    2: 'bg-[#7a5200] border border-[#7a5200]/20',
-    3: 'bg-[#c28000] border border-[#c28000]/20',
-    4: 'bg-[#ffdd00] border border-[#ffdd00]/20',
-  }
-
-  const scrollToProjects = () => {
-    const el = document.querySelector('#projects')
-    if (!el) return
-    const top = el.getBoundingClientRect().top + window.scrollY - 64
-    window.scrollTo({ top })
+    1: 'bg-[var(--heatmap-l1)] border border-[var(--heatmap-b1)]',
+    2: 'bg-[var(--heatmap-l2)] border border-[var(--heatmap-b2)]',
+    3: 'bg-[var(--heatmap-l3)] border border-[var(--heatmap-b3)]',
+    4: 'bg-[var(--heatmap-l4)] border border-[var(--heatmap-b4)]',
   }
 
   return (
     <section id="hero" className="relative pt-24 pb-4 sm:pb-6 overflow-hidden select-none">
-      <div className="max-w-[940px] mx-auto px-6 w-full z-10 relative">
+      <div className="max-w-[1080px] mx-auto px-5 sm:px-8 w-full z-10 relative">
         <motion.div
           variants={containerVariants}
           initial="hidden"
@@ -132,9 +145,9 @@ export default function Hero() {
             className="w-full h-[180px] sm:h-[220px] md:h-[260px] rounded-2xl border border-zinc-900 overflow-hidden relative shadow-md"
           >
             {/* Background Cover Image */}
-            <img 
-              src={coverGif} 
-              alt="Atmospheric cover" 
+            <img
+              src={coverGif}
+              alt="Atmospheric cover"
               className="w-full h-full object-cover select-none pointer-events-none opacity-85 brightness-[0.75] contrast-[1.05]"
             />
             {/* Ambient overlay gradient for typography readability — balanced subtle darkness */}
@@ -145,18 +158,76 @@ export default function Hero() {
               {currentTime}
             </div>
 
+            {/* Banner Icon-Only Action Links (GitHub, LinkedIn, Email, Sponsor, Resume) */}
+            <div className="absolute top-3.5 left-4 sm:top-auto sm:left-auto sm:bottom-5 sm:right-5 z-20 flex items-center gap-1.5 sm:gap-2">
+              <a
+                href={personal.github}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="GitHub"
+                title="GitHub"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-black/55 backdrop-blur-md border border-white/10 shadow-[0_4px_16px_rgba(0,0,0,0.5)] flex items-center justify-center text-zinc-300 hover:text-[var(--accent)] hover:border-[rgba(var(--accent-rgb),0.5)] hover:-translate-y-[1px] transition-all duration-200"
+                style={{ textDecoration: 'none' }}
+              >
+                <GithubIcon size={16} />
+              </a>
+              <a
+                href={personal.linkedin}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="LinkedIn"
+                title="LinkedIn"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-black/55 backdrop-blur-md border border-white/10 shadow-[0_4px_16px_rgba(0,0,0,0.5)] flex items-center justify-center text-zinc-300 hover:text-[var(--accent)] hover:border-[rgba(var(--accent-rgb),0.5)] hover:-translate-y-[1px] transition-all duration-200"
+                style={{ textDecoration: 'none' }}
+              >
+                <LinkedinIcon size={16} />
+              </a>
+              <a
+                href={`mailto:${personal.email}`}
+                aria-label="Send an email"
+                title="Send an email"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-black/55 backdrop-blur-md border border-white/10 shadow-[0_4px_16px_rgba(0,0,0,0.5)] flex items-center justify-center text-zinc-300 hover:text-[var(--accent)] hover:border-[rgba(var(--accent-rgb),0.5)] hover:-translate-y-[1px] transition-all duration-200"
+                style={{ textDecoration: 'none' }}
+              >
+                <Mail size={16} />
+              </a>
+              <a
+                href="https://github.com/sponsors/seffhunnn"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Sponsor"
+                title="Sponsor"
+                className="group w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-black/55 backdrop-blur-md border border-white/10 shadow-[0_4px_16px_rgba(0,0,0,0.5)] flex items-center justify-center text-zinc-300 hover:text-[var(--accent)] hover:border-[rgba(var(--accent-rgb),0.5)] hover:-translate-y-[1px] transition-all duration-200"
+                style={{ textDecoration: 'none' }}
+              >
+                <Heart size={16} className="fill-none group-hover:fill-[var(--accent)] transition-all duration-200" />
+              </a>
+              <a
+                href={personal.resumeUrl}
+                download
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Resume"
+                title="Resume"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-black/55 backdrop-blur-md border border-white/10 shadow-[0_4px_16px_rgba(0,0,0,0.5)] flex items-center justify-center text-zinc-300 hover:text-[var(--accent)] hover:border-[rgba(var(--accent-rgb),0.5)] hover:-translate-y-[1px] transition-all duration-200"
+                style={{ textDecoration: 'none' }}
+              >
+                <FileDown size={16} />
+              </a>
+            </div>
+
             {/* Profile Info Overlay at Bottom Left */}
             <div className="absolute bottom-5 left-5 right-5 flex items-end gap-3 sm:gap-3.5 md:gap-4 overflow-hidden py-1">
               {/* Profile Image (Minimal smooth scale & fade) */}
-              <motion.div 
+              <motion.div
                 initial={{ scale: 0.94, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ duration: 0.6, ease: [0.25, 1, 0.5, 1] }}
                 className="relative z-20 w-[76px] h-[76px] sm:w-[110px] sm:h-[110px] md:w-[145px] md:h-[145px] rounded-2xl border-2 border-zinc-800/80 bg-zinc-950 overflow-hidden flex-shrink-0 shadow-lg"
               >
-                <img 
-                  src={profileImage} 
-                  alt="Mohd Saif Ansari" 
+                <img
+                  src={profileImage}
+                  alt="Mohd Saif Ansari"
                   className="w-full h-full object-cover"
                 />
               </motion.div>
@@ -170,30 +241,30 @@ export default function Hero() {
                   transition={{ duration: 0.6, delay: 0.15, ease: [0.25, 1, 0.5, 1] }}
                   className="inline-flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-black/55 backdrop-blur-md border border-white/10 shadow-[0_4px_20px_rgba(0,0,0,0.6)] w-fit mb-1.5"
                 >
-                  <h2 
+                  <h2
                     className="text-[20px] sm:text-[25px] md:text-[29px] font-bold text-white tracking-tight leading-none flex items-center gap-2"
                     style={{ textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}
                   >
                     {personal.fullName || personal.name || 'Mohd Saif Ansari'}
-                    <span className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[#ffdd00] text-black text-[9px] sm:text-[10.5px] flex items-center justify-center font-black select-none shadow-sm">✓</span>
+                    <span className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[var(--accent)] text-black text-[9px] sm:text-[10.5px] flex items-center justify-center font-black select-none shadow-sm transition-colors duration-300">✓</span>
                   </h2>
                 </motion.div>
 
                 {/* Subtitle lines aligned directly under the letter 'M' */}
-                <motion.div 
+                <motion.div
                   initial={{ x: -45, opacity: 0, filter: 'blur(4px)' }}
                   animate={{ x: 0, opacity: 1, filter: 'blur(0px)' }}
                   transition={{ duration: 0.6, delay: 0.25, ease: [0.25, 1, 0.5, 1] }}
                   className="pl-3.5 sm:pl-4 flex flex-col"
                 >
-                  <p 
+                  <p
                     className="text-[11.5px] sm:text-sm md:text-[14px] text-zinc-300 font-medium"
                     style={{ textShadow: '0 1px 6px rgba(0,0,0,0.95), 0 2px 10px rgba(0,0,0,0.85)' }}
                   >
                     {personal.title || 'Software Developer · Open Source Contributor'}
                   </p>
                   {/* Status Row */}
-                  <div 
+                  <div
                     className="text-[10px] sm:text-[11px] text-zinc-300 font-sans mt-1 select-none"
                     style={{ textShadow: '0 1px 6px rgba(0,0,0,0.95)' }}
                   >
@@ -210,143 +281,41 @@ export default function Hero() {
             </div>
           </motion.div>
 
-          {/* Description Section dynamically reading from personal.bio */}
-          <motion.div 
-            variants={itemVariants} 
-            className="flex flex-col gap-1.5 max-w-[700px] text-left mt-6"
-          >
-            {Array.isArray(personal.bio) ? (
-              personal.bio.map((item, idx) => (
-                <p
-                  key={idx}
-                  className={
-                    item.highlight ?? idx === 0
-                      ? "font-semibold text-zinc-100 text-[15px] sm:text-[15.5px] leading-snug tracking-[-0.01em]"
-                      : "text-zinc-400 font-normal text-[14px] sm:text-[15px] leading-normal tracking-[-0.005em]"
-                  }
-                >
-                  {item.text || item}
-                </p>
-              ))
-            ) : (
-              (personal.tagline || '').split('.').filter(Boolean).map((line, idx) => (
-                <p
-                  key={idx}
-                  className={
-                    idx === 0
-                      ? "font-semibold text-zinc-100 text-[15px] sm:text-[15.5px] leading-snug tracking-[-0.01em]"
-                      : "text-zinc-400 font-normal text-[14px] sm:text-[15px] leading-normal tracking-[-0.005em]"
-                  }
-                >
-                  {line.trim()}.
-                </p>
-              ))
-            )}
-          </motion.div>
-
-          {/* Action CTA Buttons */}
+          {/* Compact Color Palette Selector & Full-Width Pixel Space Scene */}
           <motion.div
             variants={itemVariants}
-            className="flex items-center gap-3 mt-6 select-none"
+            className="w-full flex flex-col mt-4 sm:mt-5 gap-1"
           >
-            {/* Primary 'My work' button */}
-            <button 
-              onClick={scrollToProjects}
-              className="h-[42px] px-[20px] rounded-[10px] bg-[#ffdd00] hover:bg-[#e6c800] text-black font-bold text-[14px] tracking-tight border-0 outline-none inline-flex items-center justify-center leading-none"
-              style={{
-                transition: 'transform 200ms ease, box-shadow 200ms ease, background-color 200ms ease',
-                willChange: 'transform'
-              }}
-              onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 4px 20px rgba(255,221,0,0.35)' }}
-              onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none' }}
-            >
-              <span className="leading-none">My work</span>
-            </button>
+            <div className="w-full flex items-center justify-between px-4 sm:px-6 py-2 rounded-full bg-black/40 backdrop-blur-sm">
+              {ACCENT_SWATCHES.map((swatch) => {
+                const isSelected = selectedAccent.toLowerCase() === swatch.hex.toLowerCase()
+                return (
+                  <button
+                    key={swatch.id}
+                    type="button"
+                    data-palette-swatch={swatch.id}
+                    onClick={() => handleSelectAccent(swatch)}
+                    aria-label={swatch.label}
+                    aria-pressed={isSelected}
+                    className={`w-5 h-5 sm:w-[22px] sm:h-[22px] rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer outline-none ${isSelected
+                      ? 'ring-1 ring-white/85 ring-offset-2 ring-offset-black scale-110'
+                      : 'opacity-80 hover:opacity-100 hover:scale-110'
+                      }`}
+                    style={{ backgroundColor: swatch.hex }}
+                  >
+                    {isSelected && <Check size={10} strokeWidth={3} className="text-black/85" />}
+                  </button>
+                )
+              })}
+            </div>
 
-            {/* Secondary 'Send an email' button */}
-            <a 
-              href={`mailto:${personal.email}`}
-              className="h-[42px] px-[20px] rounded-[10px] bg-transparent text-zinc-400 border border-zinc-800/60 font-bold text-[14px] tracking-tight inline-flex items-center justify-center gap-2 outline-none leading-none"
-              style={{
-                textDecoration: 'none',
-                transition: 'transform 200ms ease, box-shadow 200ms ease, background-color 200ms ease',
-                willChange: 'transform'
-              }}
-              onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 4px 20px rgba(255,255,255,0.06)' }}
-              onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none' }}
-            >
-              <Mail size={15} className="flex-shrink-0" />
-              <span className="leading-none">Send an email</span>
-            </a>
+            <PixelSpaceScene />
           </motion.div>
 
-          {/* Social Links pills */}
+          {/* Section Divider */}
           <motion.div
             variants={itemVariants}
-            className="flex flex-wrap items-center gap-2.5 mt-4"
-          >
-            {/* GitHub social button */}
-            <a 
-              href={personal.github} 
-              target="_blank" 
-              rel="noreferrer"
-              className="group h-[42px] px-[18px] rounded-full bg-transparent inline-flex items-center justify-center gap-[7px] text-[14px] font-bold text-zinc-400 border border-white/10 transition-all duration-200 hover:-translate-y-[2px] hover:shadow-[0_4px_16px_rgba(255,255,255,0.05)]"
-              style={{ textDecoration: 'none' }}
-            >
-              <span className="text-zinc-400 group-hover:text-[#ffdd00] transition-colors duration-200 flex items-center justify-center">
-                <GithubIcon size={16} />
-              </span>
-              <span className="transition-colors duration-200 group-hover:text-white">GitHub</span>
-            </a>
-
-            {/* LinkedIn social button */}
-            <a 
-              href={personal.linkedin} 
-              target="_blank" 
-              rel="noreferrer"
-              className="group h-[42px] px-[18px] rounded-full bg-transparent inline-flex items-center justify-center gap-[7px] text-[14px] font-bold text-zinc-400 border border-white/10 transition-all duration-200 hover:-translate-y-[2px] hover:shadow-[0_4px_16px_rgba(255,255,255,0.05)]"
-              style={{ textDecoration: 'none' }}
-            >
-              <span className="text-zinc-400 group-hover:text-[#ffdd00] transition-colors duration-200 flex items-center justify-center">
-                <LinkedinIcon size={16} />
-              </span>
-              <span className="transition-colors duration-200 group-hover:text-white">LinkedIn</span>
-            </a>
-
-            {/* Sponsor social button */}
-            <a 
-              href="https://github.com/sponsors/seffhunnn" 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="group h-[42px] px-[18px] rounded-full bg-transparent inline-flex items-center justify-center gap-[7px] text-[14px] font-bold text-zinc-400 border border-white/10 transition-all duration-200 hover:-translate-y-[2px] hover:shadow-[0_4px_16px_rgba(255,255,255,0.05)]"
-              style={{ textDecoration: 'none' }}
-            >
-              <span className="text-zinc-400 group-hover:text-[#ffdd00] group-hover:fill-[#ffdd00] transition-all duration-200 flex items-center justify-center">
-                <Heart size={16} className="fill-none group-hover:fill-[#ffdd00]" />
-              </span>
-              <span className="transition-colors duration-200 group-hover:text-white">Sponsor</span>
-            </a>
-
-            {/* Resume social button */}
-            <a 
-              href={personal.resumeUrl}
-              download
-              target="_blank"
-              rel="noreferrer"
-              className="group h-[42px] px-[18px] rounded-full bg-transparent inline-flex items-center justify-center gap-[7px] text-[14px] font-bold text-zinc-400 border border-white/10 transition-all duration-200 hover:-translate-y-[2px] hover:shadow-[0_4px_16px_rgba(255,255,255,0.05)]"
-              style={{ textDecoration: 'none' }}
-            >
-              <span className="text-zinc-400 group-hover:text-[#ffdd00] transition-colors duration-200 flex items-center justify-center">
-                <FileDown size={16} />
-              </span>
-              <span className="transition-colors duration-200 group-hover:text-white">Resume</span>
-            </a>
-          </motion.div>
-
-          {/* Section Divider (mt-12 gap after social pills) */}
-          <motion.div 
-            variants={itemVariants}
-            className="w-full border-t border-zinc-900/60 mt-12"
+            className="w-full border-t border-zinc-900/60 mt-5 sm:mt-6"
           />
 
           {/* Two-Column Telemetry Dashboard: Left = Dynamic Activity Curve, Right = 6-Month Contribution Grid */}
@@ -361,13 +330,13 @@ export default function Hero() {
             >
               <div className="flex items-center justify-between text-[11.5px] text-zinc-450">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-0.5 h-3 rounded-full bg-[#ffdd00]" />
+                  <span className="w-0.5 h-3 rounded-full bg-[var(--accent)] transition-colors duration-300" />
                   <span className="font-bold text-zinc-200">Daily Activity</span>
                 </div>
                 <span className="text-[10px] text-zinc-500">Last 28 Days</span>
               </div>
 
-              <div className="w-full h-[175px] p-2.5 sm:p-3 rounded-xl bg-black/40 border border-zinc-900/80 backdrop-blur-sm flex items-center">
+              <div className="w-full h-[184px] p-2.5 sm:p-3 rounded-xl bg-black/40 border border-zinc-900/80 backdrop-blur-sm flex items-center">
                 <ContributionStatsChart dailyData={recentDaily} loading={contribLoading} error={contribError} />
               </div>
 
@@ -388,14 +357,14 @@ export default function Hero() {
               <div className="flex items-center justify-between text-[11.5px] text-zinc-450">
                 {/* Contributions with Left Accent Bar */}
                 <div className="flex items-center gap-1.5">
-                  <span className="w-0.5 h-3 rounded-full bg-[#ffdd00]" />
+                  <span className="w-0.5 h-3 rounded-full bg-[var(--accent)] transition-colors duration-300" />
                   <span className="font-bold text-zinc-200">Contributions</span>
                 </div>
-                <a 
+                <a
                   href={personal.github}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-0.5 text-zinc-500 hover:text-[#ffdd00] transition-colors duration-200"
+                  className="flex items-center gap-0.5 text-zinc-500 hover:text-[var(--accent)] transition-colors duration-200"
                   style={{ textDecoration: 'none' }}
                 >
                   <span>@seffhunnn</span>
@@ -404,7 +373,7 @@ export default function Hero() {
               </div>
 
               {/* Contributions Grid wrapper */}
-              <div className="w-full h-[175px] p-2.5 sm:p-3 rounded-xl bg-black/40 border border-zinc-900/80 backdrop-blur-sm overflow-hidden">
+              <div className="w-full h-[184px] p-2.5 sm:p-3 rounded-xl bg-black/40 border border-zinc-900/80 backdrop-blur-sm overflow-hidden flex items-center">
                 <div className="w-full flex flex-col gap-[3px]">
                   {/* Month headers — spans same N-col grid */}
                   <div className="grid text-[9px] text-zinc-600 font-light select-none mb-0.5" style={{ gridTemplateColumns: `repeat(${grid.length}, 1fr)`, gap: '3px' }}>
@@ -437,9 +406,9 @@ export default function Hero() {
                           return (
                             <div
                               key={rIdx}
-                              className={`w-full aspect-square rounded-[3.5px] ${isGridLoading ? 'bg-[#3d2800]/70 animate-pulse' : squareColors[level]} cursor-pointer`}
-                              style={{ 
-                                transition: 'transform 130ms ease', 
+                              className={`w-full aspect-square rounded-[3.5px] ${isGridLoading ? 'bg-[var(--heatmap-l1)] opacity-70 animate-pulse' : squareColors[level]} cursor-pointer`}
+                              style={{
+                                transition: 'transform 130ms ease, background-color 250ms ease, border-color 250ms ease',
                                 position: 'relative',
                                 ...(isGridLoading ? { animationDelay: `${((cIdx % 6) * 0.12 + (rIdx % 4) * 0.08).toFixed(2)}s` } : {})
                               }}
@@ -499,7 +468,7 @@ export default function Hero() {
                       <div className="bg-[#0c0c0e] border border-zinc-700/90 rounded-lg px-2.5 py-1.5 text-left shadow-2xl backdrop-blur-md">
                         <div className="text-[10px] text-zinc-400 font-mono leading-none mb-1">{formatted}</div>
                         <div className="text-[11.5px] font-bold font-mono whitespace-nowrap leading-none flex items-center gap-1">
-                          <span className={tooltip.count > 0 ? "text-[#ffdd00]" : "text-zinc-300"}>
+                          <span className={tooltip.count > 0 ? "text-[var(--accent)]" : "text-zinc-300"}>
                             {tooltip.count > 0 ? tooltip.count : 'No'}
                           </span>
                           <span className="text-zinc-400 font-normal">
@@ -533,10 +502,10 @@ export default function Hero() {
                 <div className="flex items-center gap-1.5">
                   <span>Less</span>
                   <div className="w-2.5 h-2.5 rounded-[1.5px] bg-[#111111] border border-[#1a1a1a]" />
-                  <div className="w-2.5 h-2.5 rounded-[1.5px] bg-[#3d2800]" />
-                  <div className="w-2.5 h-2.5 rounded-[1.5px] bg-[#7a5200]" />
-                  <div className="w-2.5 h-2.5 rounded-[1.5px] bg-[#c28000]" />
-                  <div className="w-2.5 h-2.5 rounded-[1.5px] bg-[#ffdd00]" />
+                  <div className="w-2.5 h-2.5 rounded-[1.5px] bg-[var(--heatmap-l1)] transition-colors duration-300" />
+                  <div className="w-2.5 h-2.5 rounded-[1.5px] bg-[var(--heatmap-l2)] transition-colors duration-300" />
+                  <div className="w-2.5 h-2.5 rounded-[1.5px] bg-[var(--heatmap-l3)] transition-colors duration-300" />
+                  <div className="w-2.5 h-2.5 rounded-[1.5px] bg-[var(--heatmap-l4)] transition-colors duration-300" />
                   <span>More</span>
                 </div>
               </div>
