@@ -11,7 +11,7 @@ export default function Footer() {
       transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
       className="relative z-10 pt-4 pb-12 sm:pt-6 sm:pb-14 select-none"
     >
-      <div className="max-w-[1080px] mx-auto px-5 sm:px-8 flex flex-col items-center text-center space-y-3 sm:space-y-4">
+      <div className="max-w-[1100px] mx-auto px-5 sm:px-8 flex flex-col items-center text-center space-y-3 sm:space-y-4">
         
         {/* Lewis Hamilton Quote */}
         <div className="space-y-1 max-w-[620px]">

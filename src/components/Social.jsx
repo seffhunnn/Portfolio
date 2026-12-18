@@ -56,7 +56,7 @@ export default function Social() {
 
   return (
     <section id="social" className="pt-8 pb-4 sm:pt-12 sm:pb-6 relative z-10">
-      <div className="max-w-[1080px] mx-auto px-5 sm:px-8">
+      <div className="max-w-[1100px] mx-auto px-5 sm:px-8">
         
         {/* Section Heading */}
         <div className="flex items-center gap-2.5 mb-3 sm:mb-3.5">

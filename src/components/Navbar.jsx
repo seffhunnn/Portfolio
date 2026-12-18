@@ -112,7 +112,7 @@ export default function Navbar() {
   return (
     <>
       <header className="fixed top-3 sm:top-4 left-0 right-0 z-50 px-4 sm:px-6 pointer-events-none select-none">
-        <div className="max-w-[1080px] mx-auto flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] md:items-center gap-3">
+        <div className="max-w-[1100px] mx-auto flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] md:items-center gap-3">
           {/* Desktop Left: Brand/Logo in cursive font with custom tapered hand-drawn yellow underline stroke */}
           <div className="hidden md:flex items-center md:justify-self-start pointer-events-auto">
             <a
