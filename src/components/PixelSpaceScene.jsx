@@ -1,6 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Heart, ArrowDown } from 'lucide-react'
-import { personal } from '../data'
+import {
+  CHARACTER_EVENTS,
+  EVENT_DIALOGUES,
+  INTERVALS,
+  MAJOR_EVENTS,
+  MINOR_EVENTS,
+  SCHEDULER_STATES,
+  SPONSOR_URL,
+  buildGeneralDialoguePool,
+  computeCategoryPriority,
+  createInitialSchedulerFields,
+  getTimeGreeting,
+  pickSmartDialogue,
+  randInt,
+  randRange,
+  selectFairEvent,
+  selectFairPromo,
+} from '../utils/spaceScheduler'
 import {
   ALIEN_SPRITES,
   ASTEROID_SPRITE,
@@ -33,8 +50,6 @@ const LinkedinIcon = ({ size = 14 }) => (
     <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.225 0h.003z" />
   </svg>
 )
-
-const SPONSOR_URL = 'https://github.com/sponsors/seffhunnn'
 
 const POKE_REACTIONS = [
   "HEY! DON'T POKE ME! 😤",
@@ -76,192 +91,6 @@ const PALETTE_DIALOGUES_ALL = [
   'SHOULD I KEEP THIS ONE?',
   'CAN WE TRY ANOTHER ONE?',
 ]
-
-const MINOR_EVENTS = [
-  'sleepyAlien',
-  'danceParty',
-  'shootingStarEvent',
-  'spaceTreasure',
-  'spaceDelivery',
-  'spaceTraffic',
-  'invisibleVisitor',
-  'spaceFishing',
-  'sleepwalking',
-]
-
-const MAJOR_EVENTS = [
-  'asteroid',
-  'ufo',
-  'robot',
-  'blackHole',
-  'satellite',
-  'alienClone',
-  'meteorSurf',
-  'emergencyAlarm',
-]
-
-function getTimeGreeting() {
-  const hour = new Date().getHours()
-  if (hour >= 5 && hour < 12) return 'Good morning, human! ☀️'
-  if (hour >= 12 && hour < 17) return 'Good afternoon!'
-  if (hour >= 17 && hour < 21) return 'Good evening!'
-  return 'Still coding? Respect. 🌙'
-}
-
-function buildGeneralDialoguePool() {
-  return [
-    { text: getTimeGreeting() },
-    { text: 'Another peaceful day in space.' },
-    { text: 'I think I need a vacation.' },
-    { text: 'My human is still coding...' },
-    { text: 'Is it lunch time yet?' },
-    { text: 'Nothing suspicious happening here.' },
-    { text: "I'm definitely not bored." },
-    { text: 'Space is getting crowded.' },
-    { text: 'Someone bring me coffee.' },
-    { text: 'Just doing important alien things.' },
-    { text: 'I should probably update my resume.' },
-    { text: 'Just protecting this portfolio.' },
-    { text: 'ANOTHER DAY, ANOTHER PROBLEM.' },
-    { text: 'I NEED A NEW PLANET.' },
-    { text: 'WHO IS RESPONSIBLE FOR THIS?' },
-    { text: "I'M TOO CUTE FOR THIS." },
-    { text: 'WHERE IS MY COFFEE?' },
-    { text: 'I SHOULD HAVE STAYED IN BED.' },
-    { text: 'SPACE IS NOT SAFE ANYMORE.' },
-    { text: "I'M THE MAIN CHARACTER HERE." },
-    { text: 'BACK TO IMPORTANT ALIEN BUSINESS.' },
-  ]
-}
-
-function buildPromoDialoguePool() {
-  return [
-    // Projects
-    {
-      kind: 'projects',
-      text: 'Go check out the projects section!',
-      actionLabel: 'Explore Projects',
-      actionType: 'scroll',
-      href: '#projects',
-      interactive: true,
-    },
-    {
-      kind: 'projects',
-      text: 'My human has built some cool stuff!',
-      actionLabel: 'Explore Projects',
-      actionType: 'scroll',
-      href: '#projects',
-      interactive: true,
-    },
-    {
-      kind: 'projects',
-      text: "Wanna see what we've been working on?",
-      actionLabel: 'Explore Projects',
-      actionType: 'scroll',
-      href: '#projects',
-      interactive: false,
-    },
-    {
-      kind: 'projects',
-      text: 'There are some interesting experiments down there!',
-      actionLabel: 'Explore Projects',
-      actionType: 'scroll',
-      href: '#projects',
-      interactive: false,
-    },
-    // GitHub
-    {
-      kind: 'github',
-      text: 'Curious about the code?',
-      actionLabel: 'GitHub',
-      actionType: 'external',
-      href: personal.github,
-      interactive: true,
-    },
-    {
-      kind: 'github',
-      text: "My human's GitHub is worth exploring!",
-      actionLabel: 'GitHub',
-      actionType: 'external',
-      href: personal.github,
-      interactive: true,
-    },
-    {
-      kind: 'github',
-      text: 'Go check out those repositories!',
-      actionLabel: 'GitHub',
-      actionType: 'external',
-      href: personal.github,
-      interactive: false,
-    },
-    // LinkedIn
-    {
-      kind: 'linkedin',
-      text: 'Want to connect with my human?',
-      actionLabel: 'LinkedIn',
-      actionType: 'external',
-      href: personal.linkedin,
-      interactive: true,
-    },
-    {
-      kind: 'linkedin',
-      text: "Let's make a professional connection!",
-      actionLabel: 'LinkedIn',
-      actionType: 'external',
-      href: personal.linkedin,
-      interactive: true,
-    },
-    {
-      kind: 'linkedin',
-      text: 'My human is on LinkedIn!',
-      actionLabel: 'LinkedIn',
-      actionType: 'external',
-      href: personal.linkedin,
-      interactive: false,
-    },
-    // Sponsor
-    {
-      kind: 'sponsor',
-      text: 'My human runs on coffee!',
-      actionLabel: 'Sponsor',
-      actionType: 'external',
-      href: SPONSOR_URL,
-      interactive: true,
-    },
-    {
-      kind: 'sponsor',
-      text: 'A little support would make our day!',
-      actionLabel: 'Sponsor',
-      actionType: 'external',
-      href: SPONSOR_URL,
-      interactive: true,
-    },
-    {
-      kind: 'sponsor',
-      text: "I'm working overtime. Where's my coffee?",
-      actionLabel: 'Sponsor',
-      actionType: 'external',
-      href: SPONSOR_URL,
-      interactive: false,
-    },
-    {
-      kind: 'sponsor',
-      text: 'Sponsor my human. I deserve a bonus too!',
-      actionLabel: 'Sponsor',
-      actionType: 'external',
-      href: SPONSOR_URL,
-      interactive: true,
-    },
-  ]
-}
-
-function randRange(min, max) {
-  return min + Math.random() * (max - min)
-}
-
-function randInt(min, max) {
-  return min + Math.floor(Math.random() * (max - min + 1))
-}
 
 function pickDistinct(arr, lastVal) {
   if (arr.length <= 1) return arr[0]
@@ -370,8 +199,7 @@ export default function PixelSpaceScene() {
   const isPokedRef = useRef(false)
   const pokeCountRef = useRef(0)
   const lastPokeIdxRef = useRef(-1)
-  const recentGeneralRef = useRef([])
-  const recentPromoRef = useRef([])
+  const lastDialogueGroupRef = useRef('')
   const bubbleFlipRef = useRef(false)
 
   // Centralized arcade state outside React render cycle
@@ -404,19 +232,8 @@ export default function PixelSpaceScene() {
     stepTimer: 0,
     stepFrame: 0,
     quirk: null, // { type, until }
-    // Centralized event scheduler
-    mode: 'roam',
-    modeUntil: 0,
-    eventData: null,
-    nextSmallActionAt: 0,
-    nextIdleQuirkAt: 0,
-    nextDialogueAt: 0,
-    nextPromoAt: 0,
-    nextInteractivePromoAt: 0,
-    nextMinorEventAt: 0,
-    nextMajorEventAt: 0,
-    lastMinorEvent: '',
-    lastMajorEvent: '',
+    // Centralized event scheduler & history
+    ...createInitialSchedulerFields(0),
     nextShootingStarAt: 0,
     nextBgMeteorAt: 0,
     // Palette reaction state
@@ -428,10 +245,6 @@ export default function PixelSpaceScene() {
     cat: null,
     nextCatSpawnAt: 0,
     catCooldownUntil: 0,
-    lastCatAppearDialogue: '',
-    lastCatAngryDialogue: '',
-    lastCatChaseDialogue: '',
-    lastCatPeaceDialogue: '',
     // Dynamic projectiles/particles
     lasers: [],
     bgMeteors: [],
@@ -448,10 +261,16 @@ export default function PixelSpaceScene() {
     bubbleDeadlineRef.current = Date.now() + delayMs
     bubbleTimerRef.current = window.setTimeout(() => {
       if (bubbleHoveredRef.current) return
+      const wasPromo = promoActiveRef.current
       bubbleTimerRef.current = null
       hasBubbleRef.current = false
       promoActiveRef.current = false
       setBubble(null)
+      if (wasPromo) {
+        const nowDone = performance.now()
+        simRef.current.nextPromoAt = nowDone + randRange(...INTERVALS.promo)
+        simRef.current.promoGraceUntil = nowDone + 1400
+      }
     }, delayMs)
   }, [])
 
@@ -495,6 +314,7 @@ export default function PixelSpaceScene() {
   )
 
   const dismissBubble = useCallback(() => {
+    const wasPromo = promoActiveRef.current
     if (bubbleTimerRef.current) {
       window.clearTimeout(bubbleTimerRef.current)
       bubbleTimerRef.current = null
@@ -503,6 +323,11 @@ export default function PixelSpaceScene() {
     hasBubbleRef.current = false
     promoActiveRef.current = false
     setBubble(null)
+    if (wasPromo) {
+      const nowDone = performance.now()
+      simRef.current.nextPromoAt = nowDone + randRange(...INTERVALS.promo)
+      simRef.current.promoGraceUntil = nowDone + 1400
+    }
   }, [])
 
   const handleBubbleMouseEnter = useCallback(() => {
@@ -662,16 +487,23 @@ export default function PixelSpaceScene() {
     mediaQuery.addEventListener?.('change', handleMotionPref)
 
     const nowInit = performance.now()
-    s.nextSmallActionAt = nowInit + randRange(4000, 8000)
-    s.nextIdleQuirkAt = nowInit + randRange(7000, 12000)
-    s.nextDialogueAt = nowInit + randRange(12000, 20000)
-    s.nextPromoAt = nowInit + randRange(20000, 30000)
-    s.nextInteractivePromoAt = nowInit + randRange(30000, 45000)
-    s.nextMinorEventAt = nowInit + randRange(10000, 18000)
-    s.nextMajorEventAt = nowInit + randRange(20000, 34000)
-    s.nextShootingStarAt = nowInit + randRange(3500, 8500)
-    s.nextBgMeteorAt = nowInit + randRange(5000, 10000)
-    s.nextCatSpawnAt = nowInit + randRange(16000, 28000)
+    Object.assign(s, createInitialSchedulerFields(nowInit), {
+      nextShootingStarAt: nowInit + randRange(3500, 8500),
+      nextBgMeteorAt: nowInit + randRange(5000, 10000),
+      nextCatSpawnAt: nowInit + randRange(22000, 34000),
+    })
+
+    const pickLineFrom = (pool) => {
+      const { item, lastGroup } = pickSmartDialogue(
+        pool,
+        s.recentDialogues,
+        s.lastDialogueGroup,
+        15
+      )
+      s.lastDialogueGroup = lastGroup
+      lastDialogueGroupRef.current = lastGroup
+      return item
+    }
 
     // Brief time-based greeting after initial load
     const initDelay = randInt(900, 1800)
@@ -739,32 +571,9 @@ export default function PixelSpaceScene() {
       }
     }
 
-    const pickFromPool = (pool, recentRef, maxHistory = 4) => {
-      const recent = recentRef.current
-      const candidates = pool
-        .map((item, idx) => ({ item, idx }))
-        .filter(({ idx }) => !recent.includes(idx))
-      const chosen =
-        candidates.length > 0
-          ? candidates[Math.floor(Math.random() * candidates.length)]
-          : { item: pool[0], idx: 0 }
-      recentRef.current = [chosen.idx, ...recent].slice(0, maxHistory)
-      return chosen.item
-    }
-
-    const pickAutoDialogue = (now) => {
-      // Interactive promo every 30-45s, portfolio-related promo every 20-30s, general funny every 12-20s
-      if (now >= s.nextInteractivePromoAt) {
-        s.nextInteractivePromoAt = now + randRange(30000, 45000)
-        s.nextPromoAt = now + randRange(20000, 30000)
-        const interactivePool = buildPromoDialoguePool().filter((d) => d.interactive)
-        return pickFromPool(interactivePool, recentPromoRef, 4)
-      }
-      if (now >= s.nextPromoAt) {
-        s.nextPromoAt = now + randRange(20000, 30000)
-        return pickFromPool(buildPromoDialoguePool(), recentPromoRef, 5)
-      }
-      return pickFromPool(buildGeneralDialoguePool(), recentGeneralRef, 4)
+    const recordCategory = (cat) => {
+      s.categoryCounts[cat] = (s.categoryCounts[cat] || 0) + 1
+      s.lastScheduledCat = cat
     }
 
     const spawnAmbientTraffic = (count = 1) => {
@@ -889,41 +698,71 @@ export default function PixelSpaceScene() {
 
     const endEventToRoam = (now) => {
       const finishedMode = s.mode
+      const finishedEventId = s.runningEventId || finishedMode
+      s.schedulerState = SCHEDULER_STATES.COMPLETING
+
+      if (finishedEventId && finishedEventId !== 'roam' && finishedEventId !== 'poked') {
+        const cdMs = MAJOR_EVENTS.includes(finishedEventId)
+          ? randRange(36000, 56000)
+          : randRange(24000, 40000)
+        s.eventCooldowns[finishedEventId] = now + cdMs
+      }
+
       s.mode = 'roam'
       s.eventData = null
       s.quirk = null
       s.tilt = 0
-      // Guarantee a short breathing gap (plus occasional quiet moment)
-      const quietBonus = Math.random() < 0.25 ? randRange(5000, 10000) : 0
-      const minGap = now + randRange(5500, 9500) + quietBonus
+      s.lasers = []
+      s.runningCategory = ''
+      s.runningEventId = ''
+      s.schedulerState = SCHEDULER_STATES.IDLE
+
+      // Brief breathing room between consecutive arcade events without delaying overdue promos
+      const minArcadeGap = now + randRange(3500, 6500)
       if (MINOR_EVENTS.includes(finishedMode)) {
-        s.nextMinorEventAt = now + randRange(15000, 25000) + quietBonus * 0.5
-        s.nextMajorEventAt = Math.max(s.nextMajorEventAt, minGap)
+        s.nextMinorEventAt = Math.max(minArcadeGap, now + randRange(...INTERVALS.minor))
+        s.nextMajorEventAt = Math.max(s.nextMajorEventAt, minArcadeGap)
       } else if (MAJOR_EVENTS.includes(finishedMode)) {
-        s.nextMajorEventAt = now + randRange(30000, 50000) + quietBonus * 0.5
-        s.nextMinorEventAt = Math.max(s.nextMinorEventAt, minGap)
+        s.nextMajorEventAt = Math.max(minArcadeGap, now + randRange(...INTERVALS.major))
+        s.nextMinorEventAt = Math.max(s.nextMinorEventAt, minArcadeGap)
       } else {
-        s.nextMinorEventAt = Math.max(s.nextMinorEventAt, minGap)
-        s.nextMajorEventAt = Math.max(s.nextMajorEventAt, minGap + 5000)
+        s.nextMinorEventAt = Math.max(s.nextMinorEventAt, minArcadeGap)
+        s.nextMajorEventAt = Math.max(s.nextMajorEventAt, minArcadeGap + 2000)
       }
+
       if (s.pendingPalette) {
         const queued = s.pendingPalette
         s.pendingPalette = null
         startPaletteReaction(queued, now)
         return
       }
+      if (s.queuedNext) {
+        s.promoGraceUntil = Math.max(s.promoGraceUntil, now + 900)
+      }
       pickNewRoamTarget()
     }
 
     const startMinorEvent = (now) => {
-      const chosen = pickDistinct(MINOR_EVENTS, s.lastMinorEvent)
-      s.lastMinorEvent = chosen
+      s.schedulerState = SCHEDULER_STATES.SELECTING
+      const chosen = selectFairEvent(
+        MINOR_EVENTS,
+        s.minorEventCounts,
+        s.recentMinorEvents,
+        s.eventCooldowns,
+        now
+      )
+      const cat = CHARACTER_EVENTS.has(chosen) ? 'character' : 'arcade'
+      recordCategory(cat)
+      s.schedulerState = SCHEDULER_STATES.RUNNING
+      s.runningCategory = cat
+      s.runningEventId = chosen
+      s.eventStartedAt = now
+      s.maxRunMs = 10500
       s.quirk = null
       const alienW = 11 * s.px
       const alienH = 8 * s.px
 
-      // Occasional compatible background surprise (casual ship flyby)
-      if (chosen !== 'spaceTraffic' && Math.random() < 0.22) {
+      if (chosen !== 'spaceTraffic' && Math.random() < 0.2) {
         spawnAmbientTraffic(1)
       }
 
@@ -931,14 +770,14 @@ export default function PixelSpaceScene() {
         s.mode = 'sleepyAlien'
         s.modeUntil = now + 7200
         s.eventData = { phase: 'sleeping', wakeAt: now + randRange(3800, 5200) }
-        const msg = pickDistinct(['FIVE MORE MINUTES...', "DON'T DISTURB.", 'I SHOULD HAVE STAYED IN BED.'], '')
-        showBubble({ id: `slp-${Math.round(now)}`, text: msg, variant: 'normal' }, 3000, true)
+        const { text } = pickLineFrom(['FIVE MORE MINUTES...', "DON'T DISTURB.", 'I SHOULD HAVE STAYED IN BED.'])
+        showBubble({ id: `slp-${Math.round(now)}`, text, variant: 'normal' }, 2800, true)
       } else if (chosen === 'danceParty') {
         s.mode = 'danceParty'
         s.modeUntil = now + 5000
         s.eventData = { phase: 'dancing', stopAt: now + 3400, hopTimer: 0, discoPhase: 0 }
-        const msg = pickDistinct(['SPACE PARTY!', 'JUST TESTING MY MOVEMENT.', "I'M THE MAIN CHARACTER HERE."], '')
-        showBubble({ id: `dnc-${Math.round(now)}`, text: msg, variant: 'normal' }, 2400, true)
+        const { text } = pickLineFrom(['SPACE PARTY!', 'JUST TESTING MY MOVEMENT.', "I'M THE MAIN CHARACTER HERE."])
+        showBubble({ id: `dnc-${Math.round(now)}`, text, variant: 'normal' }, 2400, true)
       } else if (chosen === 'shootingStarEvent') {
         s.mode = 'shootingStarEvent'
         s.modeUntil = now + 5200
@@ -952,7 +791,8 @@ export default function PixelSpaceScene() {
           maxLife: 2.0,
         })
         s.eventData = { phase: 'watching', wishAt: now + 1100, celebrateAt: now + 2600, celebrated: false }
-        showBubble({ id: `star-${Math.round(now)}`, text: 'DID YOU SEE THAT?', variant: 'normal' }, 2200, true)
+        const { text } = pickLineFrom(['DID YOU SEE THAT?', 'MAKE A WISH!'])
+        showBubble({ id: `star-${Math.round(now)}`, text, variant: 'normal' }, 2200, true)
       } else if (chosen === 'spaceTreasure') {
         s.mode = 'spaceTreasure'
         s.modeUntil = now + 7600
@@ -969,7 +809,8 @@ export default function PixelSpaceScene() {
           openAt: 0,
         }
         spawnBurst(chestX + 12, chestY + 8, 8, 55, true)
-        showBubble({ id: `trs-go-${Math.round(now)}`, text: 'Ooh, a space chest!', variant: 'normal' }, 2200, true)
+        const { text } = pickLineFrom(['Ooh, a space chest!', 'IS THAT TREASURE?!'])
+        showBubble({ id: `trs-go-${Math.round(now)}`, text, variant: 'normal' }, 2200, true)
       } else if (chosen === 'spaceDelivery') {
         s.mode = 'spaceDelivery'
         s.modeUntil = now + 8200
@@ -987,7 +828,8 @@ export default function PixelSpaceScene() {
           phase: 'flyIn',
           openedAt: 0,
         }
-        showBubble({ id: `del-in-${Math.round(now)}`, text: 'WHERE IS MY COFFEE?', variant: 'normal' }, 2400, true)
+        const { text } = pickLineFrom(['WHERE IS MY COFFEE?', 'SPECIAL SPACE DELIVERY!'])
+        showBubble({ id: `del-in-${Math.round(now)}`, text, variant: 'normal' }, 2400, true)
       } else if (chosen === 'spaceTraffic') {
         s.mode = 'spaceTraffic'
         s.modeUntil = now + 5600
@@ -1007,7 +849,8 @@ export default function PixelSpaceScene() {
           scolded: false,
         }
         s.wiggleLeft = 0.55
-        showBubble({ id: `trf-1-${Math.round(now)}`, text: 'SPACE IS NOT SAFE ANYMORE.', variant: 'angry' }, 2200, true)
+        const { text } = pickLineFrom(['WHO GAVE THEM LICENSES?!', 'RUSH HOUR IN SPACE AGAIN!'])
+        showBubble({ id: `trf-1-${Math.round(now)}`, text, variant: 'angry' }, 2200, true)
       } else if (chosen === 'invisibleVisitor') {
         s.mode = 'invisibleVisitor'
         s.modeUntil = now + 6200
@@ -1022,20 +865,22 @@ export default function PixelSpaceScene() {
           firedLaser: false,
           endAt: now + 5800,
         }
-        showBubble({ id: `inv-1-${Math.round(now)}`, text: 'WHO IS RESPONSIBLE FOR THIS?', variant: 'normal' }, 2200, true)
+        const { text } = pickLineFrom(["WHO'S SNEAKING AROUND?!", 'I KNOW SOMETHING IS THERE!'])
+        showBubble({ id: `inv-1-${Math.round(now)}`, text, variant: 'normal' }, 2200, true)
       } else if (chosen === 'spaceFishing') {
         s.mode = 'spaceFishing'
         s.modeUntil = now + 7600
         const dir = s.x > s.w * 0.65 ? -1 : 1
         s.eventData = {
           dir,
-          phase: 'cast', // cast -> wait -> nibble -> caught
+          phase: 'cast',
           nibbleAt: now + 2600,
           reelAt: now + 4300,
           catchKind: Math.random() < 0.6 ? 'fish' : 'boot',
           caughtAt: 0,
         }
-        showBubble({ id: `fsh-1-${Math.round(now)}`, text: 'BACK TO IMPORTANT ALIEN BUSINESS.', variant: 'normal' }, 2200, true)
+        const { text } = pickLineFrom(['TIME TO CATCH SOME STARFISH.', 'GONNA CATCH SOMETHING GOOD!'])
+        showBubble({ id: `fsh-1-${Math.round(now)}`, text, variant: 'normal' }, 2200, true)
       } else if (chosen === 'sleepwalking') {
         s.mode = 'sleepwalking'
         s.modeUntil = now + 6800
@@ -1045,64 +890,87 @@ export default function PixelSpaceScene() {
           dir,
           astX,
           astY: Math.max(10, Math.min(s.h - 28, s.y + 4)),
-          phase: 'walking', // walking -> awake
+          phase: 'walking',
           wakeAt: 0,
         }
-        showBubble({ id: `slw-1-${Math.round(now)}`, text: 'I SHOULD HAVE STAYED IN BED.', variant: 'normal' }, 2400, true)
+        const { text } = pickLineFrom(['SNOOZE WALKING...', 'ZZZ... ALMOST THERE...'])
+        showBubble({ id: `slw-1-${Math.round(now)}`, text, variant: 'normal' }, 2400, true)
       }
       void alienW
     }
 
     const startMajorEvent = (now) => {
-      const chosen = pickDistinct(MAJOR_EVENTS, s.lastMajorEvent)
-      s.lastMajorEvent = chosen
+      s.schedulerState = SCHEDULER_STATES.SELECTING
+      const chosen = selectFairEvent(
+        MAJOR_EVENTS,
+        s.majorEventCounts,
+        s.recentMajorEvents,
+        s.eventCooldowns,
+        now,
+        ['ufo', 'asteroid']
+      )
+      const cat = CHARACTER_EVENTS.has(chosen) ? 'character' : 'arcade'
+      recordCategory(cat)
+      s.schedulerState = SCHEDULER_STATES.RUNNING
+      s.runningCategory = cat
+      s.runningEventId = chosen
+      s.eventStartedAt = now
+      s.maxRunMs = chosen === 'asteroid' || chosen === 'ufo' ? 12500 : 10000
       s.quirk = null
       const alienW = 11 * s.px
       const alienH = 8 * s.px
 
-      // Occasional ambient flyby during major spectacle
-      if (Math.random() < 0.25) {
+      if (Math.random() < 0.22) {
         spawnAmbientTraffic(1)
       }
 
       if (chosen === 'asteroid') {
         s.mode = 'asteroid'
-        s.modeUntil = now + 9200
-        const count = randInt(3, 4)
+        s.modeUntil = now + 11500
+        const count = randInt(2, 3)
         s.eventData = {
+          phase: 'detect', // detect -> fight -> celebrate
+          fightAt: now + 700,
           asteroids: Array.from({ length: count }, (_, idx) => {
-            const edge = idx % 3
-            const x = edge === 0 ? -24 - idx * 18 : edge === 1 ? s.w + 24 + idx * 18 : randRange(24, s.w - 24)
-            const y = edge === 2 ? -22 - idx * 14 : randRange(12, Math.max(20, s.h - 36))
-            const vx = edge === 0 ? randRange(48, 76) : edge === 1 ? -randRange(48, 76) : randRange(-28, 28)
-            const vy = edge === 2 ? randRange(24, 40) : randRange(-14, 14)
-            return { x, y, vx, vy, hp: 1, destroyed: false }
+            const fromLeft = idx % 2 === 0
+            return {
+              x: fromLeft ? -22 - idx * 24 : s.w + 22 + idx * 24,
+              y: Math.max(14, Math.min(s.h - 32, (s.h / (count + 1)) * (idx + 1))),
+              vx: (fromLeft ? 1 : -1) * randRange(46, 68),
+              vy: randRange(-12, 12),
+              hp: 2,
+              cracked: false,
+              destroyed: false,
+            }
           }),
-          fireCooldown: 0.4,
-          celebrating: false,
+          fragments: [],
+          fireCooldown: 0.35,
+          saidLock: false,
           celebrateUntil: 0,
         }
-        showBubble({ id: `ast-in-${Math.round(now)}`, text: 'INCOMING!', variant: 'angry' }, 2100, true)
+        const { text } = pickLineFrom(EVENT_DIALOGUES.asteroidDetect)
+        showBubble({ id: `ast-det-${Math.round(now)}`, text, variant: 'angry' }, 2000, true)
         triggerJump(1)
       } else if (chosen === 'ufo') {
         s.mode = 'ufo'
-        s.modeUntil = now + 8800
+        s.modeUntil = now + 11500
         const fromLeft = Math.random() < 0.5
-        const abduct = Math.random() < 0.72
         s.eventData = {
           x: fromLeft ? -42 : s.w + 42,
-          y: randRange(4, 14),
-          vx: (fromLeft ? 1 : -1) * randRange(74, 98),
-          abduct,
-          phase: abduct ? 'approach' : 'wave',
-          beamActive: false,
-          scanActive: false,
+          y: 8,
+          vx: (fromLeft ? 1 : -1) * randRange(82, 108),
+          dir: fromLeft ? 1 : -1,
+          phase: 'enter', // enter -> notice -> attack -> counter -> escape -> celebrate
           phaseUntil: 0,
+          scanActive: false,
+          beamActive: false,
           savedY: Math.min(s.y, Math.max(12, s.h - alienH - 8)),
-          ignoredNoticed: false,
+          hp: 3,
+          bolts: [],
+          fireCooldown: 0.35,
+          boltTimer: 0.45,
+          celebrateUntil: 0,
         }
-        const msg = abduct ? 'WHAT WAS THAT?!' : pickDistinct(['HEY! WAIT FOR ME!', 'I WANT A RIDE TOO!'], '')
-        showBubble({ id: `ufo-${Math.round(now)}`, text: msg, variant: 'normal' }, 2400, true)
       } else if (chosen === 'robot') {
         s.mode = 'robot'
         s.modeUntil = now + 8600
@@ -1116,7 +984,8 @@ export default function PixelSpaceScene() {
           dir: fromLeft ? 1 : -1,
           sparkTimer: 0,
         }
-        showBubble({ id: `rob-1-${Math.round(now)}`, text: 'WHO INVITED YOU?', variant: 'normal' }, 1800, true)
+        const { text } = pickLineFrom(['WHO INVITED THIS BOT?!', 'UH OH, ROGUE TOASTER!'])
+        showBubble({ id: `rob-1-${Math.round(now)}`, text, variant: 'normal' }, 1800, true)
       } else if (chosen === 'blackHole') {
         s.mode = 'blackHole'
         s.modeUntil = now + 7800
@@ -1130,13 +999,13 @@ export default function PixelSpaceScene() {
           escapeAt: now + 3900,
           escaped: false,
         }
-        const msg = pickDistinct(['NOT TODAY!', "I'M TOO CUTE FOR THIS!", 'I NEED A NEW PLANET.'], '')
-        showBubble({ id: `bh-1-${Math.round(now)}`, text: msg, variant: 'angry' }, 2500, true)
+        const { text } = pickLineFrom(['GRAVITY IS TOO STRONG!', "NOT TODAY, VOID!", 'SOMEONE CALL SPACE SUPPORT!'])
+        showBubble({ id: `bh-1-${Math.round(now)}`, text, variant: 'angry' }, 2400, true)
       } else if (chosen === 'satellite') {
         s.mode = 'satellite'
         s.modeUntil = now + 8600
         const fromLeft = Math.random() < 0.5
-        const willCrash = Math.random() < 0.55
+        const willCrash = Math.random() < 0.6
         const baseY = randRange(16, Math.max(24, s.h * 0.48))
         s.eventData = {
           x: fromLeft ? -30 : s.w + 30,
@@ -1146,16 +1015,18 @@ export default function PixelSpaceScene() {
           vy: 0,
           phase: 0,
           willCrash,
-          crashPhase: 'fly', // fly -> failing -> crashed -> inspected
-          crashAt: now + randRange(1500, 2300),
+          crashPhase: 'fly',
+          crashAt: now + randRange(1400, 2100),
           inspectUntil: 0,
           smokeTimer: 0,
           willCatch: !willCrash && Math.random() < 0.48,
           caught: false,
           reacted: false,
         }
-        const msg = willCrash ? 'ANOTHER DAY, ANOTHER PROBLEM.' : pickDistinct(['GET BACK HERE!', 'Hey, wait for me!'], '')
-        showBubble({ id: `sat-${Math.round(now)}`, text: msg, variant: 'normal' }, 2300, true)
+        const { text } = willCrash
+          ? pickLineFrom(['SATELLITE MALFUNCTION?!', 'WHO STEERS THESE THINGS?!'])
+          : pickLineFrom(['GET BACK HERE, SATELLITE!', 'HOLD STILL FOR A SECOND!'])
+        showBubble({ id: `sat-${Math.round(now)}`, text, variant: 'normal' }, 2200, true)
       } else if (chosen === 'alienClone') {
         s.mode = 'alienClone'
         s.modeUntil = now + 7800
@@ -1171,7 +1042,8 @@ export default function PixelSpaceScene() {
           saidOriginal: false,
         }
         spawnBurst(cloneX + 12, s.y + 12, 10, 60, false)
-        showBubble({ id: `cln-1-${Math.round(now)}`, text: 'WAIT, WHO ARE YOU?', variant: 'normal' }, 2200, true)
+        const { text } = pickLineFrom(['WAIT, IS THAT ME?!', 'WHO CLONED MY PIXELS?!'])
+        showBubble({ id: `cln-1-${Math.round(now)}`, text, variant: 'normal' }, 2200, true)
       } else if (chosen === 'meteorSurf') {
         s.mode = 'meteorSurf'
         s.modeUntil = now + 6800
@@ -1181,53 +1053,29 @@ export default function PixelSpaceScene() {
           x: fromLeft ? -28 : s.w + 28,
           y: my,
           vx: (fromLeft ? 1 : -1) * randRange(95, 122),
-          phase: 'approach', // approach -> surf -> tumble -> settle
+          phase: 'approach',
           tumbleX: fromLeft ? s.w * randRange(0.68, 0.82) : s.w * randRange(0.18, 0.32),
           settleUntil: 0,
           savedY: Math.min(s.y, Math.max(8, s.h - alienH - 8)),
         }
-        showBubble({ id: `msf-1-${Math.round(now)}`, text: "I'M THE MAIN CHARACTER HERE.", variant: 'normal' }, 2200, true)
+        const { text } = pickLineFrom(['METEOR SURFING TIME!', 'COWABUNGA IN SPACE!'])
+        showBubble({ id: `msf-1-${Math.round(now)}`, text, variant: 'normal' }, 2200, true)
       } else if (chosen === 'emergencyAlarm') {
         s.mode = 'emergencyAlarm'
         s.modeUntil = now + 6600
         s.eventData = {
-          phase: 'panic', // panic -> falseAlarm
+          phase: 'panic',
           calmAt: now + 3900,
           dir: s.x < s.w / 2 ? 1 : -1,
           beaconX: Math.round(s.w / 2 - 8),
           beaconY: 8,
         }
         triggerJump(2)
-        showBubble({ id: `alm-1-${Math.round(now)}`, text: 'SOMEONE PLEASE HELP.', variant: 'angry' }, 2400, true)
+        const { text } = pickLineFrom(['RED ALERT! RED ALERT!', 'SOMEONE CALL SPACE SUPPORT!'])
+        showBubble({ id: `alm-1-${Math.round(now)}`, text, variant: 'angry' }, 2300, true)
       }
       void alienW
     }
-
-    const CAT_APPEAR_LINES = [
-      'OH NO, NOT THIS GUY AGAIN!',
-      'WHO LET YOU IN?',
-      'MY PERSONAL SPACE!',
-      'I WAS HAVING A GOOD DAY...',
-    ]
-    const CAT_ANGRY_LINES = [
-      'GET OUT OF MY SPACE!',
-      'STOP ANNOYING ME!',
-      "I'M WARNING YOU!",
-      'THIS IS MY TERRITORY!',
-      'GO CHASE SOMEONE ELSE!',
-    ]
-    const CAT_CHASE_LINES = [
-      'COME BACK HERE!',
-      "YOU CAN'T ESCAPE!",
-      'WHY AM I CHASING A CAT?',
-      'GET BACK HERE!',
-    ]
-    const CAT_PEACE_LINES = [
-      'FINALLY! PEACE.',
-      'I WON THIS TIME!',
-      'THAT WAS EXHAUSTING.',
-      'I NEED A VACATION.',
-    ]
 
     const getCatDir = (dx, dy) => {
       const d = Math.hypot(dx, dy)
@@ -1315,6 +1163,11 @@ export default function PixelSpaceScene() {
     const triggerCatNpcInteraction = (now) => {
       if (!s.cat) return
       s.catCooldownUntil = now + randRange(12000, 18000)
+      s.schedulerState = SCHEDULER_STATES.RUNNING
+      s.runningCategory = 'character'
+      s.runningEventId = 'cat'
+      s.eventStartedAt = now
+      s.maxRunMs = 11000
       s.quirk = null
       s.mode = 'cat'
       s.cat.interacted = true
@@ -1323,8 +1176,7 @@ export default function PixelSpaceScene() {
       s.cat.jumpVy = -105
       s.modeUntil = now + 9500
 
-      const noticeMsg = pickDistinct(CAT_APPEAR_LINES, s.lastCatAppearDialogue)
-      s.lastCatAppearDialogue = noticeMsg
+      const { text: noticeMsg } = pickLineFrom(EVENT_DIALOGUES.catAppear)
       triggerJump(1)
       showBubble({ id: `cat-not-${Math.round(now)}`, text: noticeMsg, variant: 'normal' }, 1800, true)
 
@@ -1501,8 +1353,9 @@ export default function PixelSpaceScene() {
           if (bm.x < -30 || bm.x > s.w + 30 || bm.y > s.h + 20) s.bgMeteors.splice(i, 1)
         }
 
-        // Random Oneko NPC Cat Scheduler & State Machine
+        // Random Oneko NPC Cat Scheduler & State Machine (35-60s)
         if (!s.cat && s.mode === 'roam' && !isPokedRef.current && now >= s.nextCatSpawnAt && s.w >= 240) {
+          recordCategory('character')
           spawnNpcCat(now)
         }
 
@@ -1667,15 +1520,14 @@ export default function PixelSpaceScene() {
 
             if (cat.x <= -36 || cat.x >= s.w + 4 || cat.y <= -36 || cat.y >= s.h + 4) {
               s.cat = null
-              s.nextCatSpawnAt = now + randRange(35000, 65000)
+              s.nextCatSpawnAt = now + randRange(...INTERVALS.cat)
               if (s.mode === 'cat' && s.eventData && s.eventData.phase !== 'celebrate') {
                 s.eventData.phase = 'celebrate'
                 s.eventData.celebrateUntil = now + 2200
                 s.modeUntil = now + 2200
                 triggerJump(2)
                 spawnBurst(s.x + alienW / 2, s.y + alienH / 2, 10, 75)
-                const winMsg = pickDistinct(CAT_PEACE_LINES, s.lastCatPeaceDialogue)
-                s.lastCatPeaceDialogue = winMsg
+                const { text: winMsg } = pickLineFrom(EVENT_DIALOGUES.catPeace)
                 showBubble({ id: `cat-win-${Math.round(now)}`, text: winMsg, variant: 'normal' }, 2100, true)
               }
             }
@@ -1693,21 +1545,155 @@ export default function PixelSpaceScene() {
           }
         }
 
+        // Safety watchdog: never allow any event to hang in RUNNING state
+        if (
+          s.schedulerState === SCHEDULER_STATES.RUNNING &&
+          s.mode !== 'roam' &&
+          now - s.eventStartedAt > s.maxRunMs
+        ) {
+          endEventToRoam(now)
+        }
+
+        // Queue overdue interactions while another event is RUNNING rather than dropping them
+        if (
+          s.mode !== 'roam' &&
+          !s.queuedNext &&
+          !isPokedRef.current &&
+          !promoActiveRef.current
+        ) {
+          if (now >= s.nextPromoAt) {
+            s.queuedNext = { key: 'promo', queuedAt: now }
+          } else if (now >= s.nextMajorEventAt && s.w >= 260) {
+            s.queuedNext = { key: 'major', queuedAt: now }
+          } else if (now >= s.nextMinorEventAt && s.w >= 240) {
+            s.queuedNext = { key: 'minor', queuedAt: now }
+          }
+        }
+
         // Poked expiry
         if (s.mode === 'poked' && now >= s.modeUntil) {
           isPokedRef.current = false
           endEventToRoam(now)
         }
 
-        // --- CENTRALIZED MODE STATE MACHINE ---
+        // --- CENTRALIZED MODE STATE MACHINE (IDLE -> SELECTING -> RUNNING -> COMPLETING) ---
         if (s.mode === 'roam') {
-          if (now >= s.nextMajorEventAt && s.w >= 260) {
-            s.nextMajorEventAt = now + randRange(30000, 50000)
-            startMajorEvent(now)
-          } else if (now >= s.nextMinorEventAt && s.w >= 240) {
-            s.nextMinorEventAt = now + randRange(15000, 25000)
-            startMinorEvent(now)
-          } else {
+          let startedArcade = false
+
+          if (now >= s.promoGraceUntil && !isPokedRef.current && !promoActiveRef.current) {
+            let winner = null
+
+            if (s.queuedNext) {
+              const qKey = s.queuedNext.key
+              if (
+                (qKey === 'promo' && !hasBubbleRef.current) ||
+                qKey === 'major' ||
+                qKey === 'minor'
+              ) {
+                winner = qKey
+                s.queuedNext = null
+              }
+            }
+
+            if (!winner) {
+              const candidates = []
+              if (!hasBubbleRef.current && now >= s.nextPromoAt) {
+                candidates.push({
+                  key: 'promo',
+                  score:
+                    computeCategoryPriority(
+                      s.categoryCounts,
+                      s.lastScheduledCat,
+                      'promo',
+                      now - s.nextPromoAt
+                    ) + 0.35,
+                })
+              }
+              if (!hasBubbleRef.current && now >= s.nextDialogueAt) {
+                const c = s.categoryCounts
+                const totalCats = Math.max(1, c.arcade + c.dialogue + c.promo + c.character + c.idle)
+                const dlgShare = c.dialogue / totalCats
+                if (totalCats >= 8 && dlgShare > 0.25 && now - s.nextDialogueAt < 8000) {
+                  s.nextDialogueAt = now + randRange(4000, 7000)
+                } else {
+                  candidates.push({
+                    key: 'dialogue',
+                    score: computeCategoryPriority(
+                      s.categoryCounts,
+                      s.lastScheduledCat,
+                      'dialogue',
+                      now - s.nextDialogueAt
+                    ),
+                  })
+                }
+              }
+              if (now >= s.nextMajorEventAt && s.w >= 260) {
+                candidates.push({
+                  key: 'major',
+                  score: computeCategoryPriority(
+                    s.categoryCounts,
+                    s.lastScheduledCat,
+                    'arcade',
+                    now - s.nextMajorEventAt
+                  ),
+                })
+              }
+              if (now >= s.nextMinorEventAt && s.w >= 240) {
+                candidates.push({
+                  key: 'minor',
+                  score:
+                    computeCategoryPriority(
+                      s.categoryCounts,
+                      s.lastScheduledCat,
+                      'arcade',
+                      now - s.nextMinorEventAt
+                    ) - 0.1,
+                })
+              }
+
+              if (candidates.length > 0) {
+                candidates.sort((a, b) => b.score - a.score)
+                winner = candidates[0].key
+              }
+            }
+
+            if (winner === 'promo') {
+              s.nextPromoAt = now + randRange(...INTERVALS.promo)
+              recordCategory('promo')
+              const { promoKind, promoItem } = selectFairPromo(
+                s.promoKindCounts,
+                s.lastPromoKind,
+                s.recentDialogues,
+                lastDialogueGroupRef
+              )
+              s.lastPromoKind = promoKind
+              s.lastDialogueGroup = lastDialogueGroupRef.current
+              if (Math.random() < 0.4) triggerJump(1)
+              showBubble(
+                { id: `prm-${Math.round(now)}`, ...promoItem, variant: 'normal' },
+                randInt(8500, 12000)
+              )
+            } else if (winner === 'dialogue') {
+              s.nextDialogueAt = now + randRange(...INTERVALS.dialogue)
+              recordCategory('dialogue')
+              const line = pickLineFrom(buildGeneralDialoguePool())
+              if (Math.random() < 0.35) triggerJump(1)
+              showBubble(
+                { id: `dlg-${Math.round(now)}`, ...line, variant: 'normal' },
+                randInt(4400, 6200)
+              )
+            } else if (winner === 'major') {
+              s.nextMajorEventAt = now + randRange(...INTERVALS.major)
+              startMajorEvent(now)
+              startedArcade = true
+            } else if (winner === 'minor') {
+              s.nextMinorEventAt = now + randRange(...INTERVALS.minor)
+              startMinorEvent(now)
+              startedArcade = true
+            }
+          }
+
+          if (!startedArcade) {
             // Roaming movement (slows smoothly when promo visible; holds steady when hovered for easy clicking)
             const dx = s.tx - s.x
             const dy = s.ty - s.y
@@ -1739,9 +1725,9 @@ export default function PixelSpaceScene() {
               pickNewRoamTarget()
             }
 
-            // Small movements, blinking & jumps every 4-8s
+            // Small idle movements, blinking & jumps every 5-10s (non-blocking)
             if (now >= s.nextSmallActionAt) {
-              s.nextSmallActionAt = now + randRange(4000, 8000)
+              s.nextSmallActionAt = now + randRange(5000, 10000)
               const r = Math.random()
               if (r < 0.35 && !s.quirk) {
                 s.quirk = { type: 'blink', until: now + 240 }
@@ -1753,9 +1739,10 @@ export default function PixelSpaceScene() {
               }
             }
 
-            // Idle reactions & personality animations every 7-12s
+            // Idle personality animations & unexpected mini-surprises every 5-10s (non-blocking)
             if (now >= s.nextIdleQuirkAt) {
-              s.nextIdleQuirkAt = now + randRange(7000, 12000)
+              s.nextIdleQuirkAt = now + randRange(5000, 10000)
+              if (Math.random() < 0.45) recordCategory('idle')
               const r = Math.random()
               if (r < 0.24) {
                 s.quirk = { type: 'lookAround', until: now + 1150 }
@@ -1779,13 +1766,11 @@ export default function PixelSpaceScene() {
             ed.phase = 'angry'
             triggerJump(1)
             s.wiggleLeft = 0.65
-            const angryMsg = pickDistinct(CAT_ANGRY_LINES, s.lastCatAngryDialogue)
-            s.lastCatAngryDialogue = angryMsg
+            const { text: angryMsg } = pickLineFrom(EVENT_DIALOGUES.catAngry)
             showBubble({ id: `cat-ang-${Math.round(now)}`, text: angryMsg, variant: 'angry' }, 1800, true)
           } else if (ed.phase === 'angry' && now >= ed.chaseAt) {
             ed.phase = 'chase'
-            const chaseMsg = pickDistinct(CAT_CHASE_LINES, s.lastCatChaseDialogue)
-            s.lastCatChaseDialogue = chaseMsg
+            const { text: chaseMsg } = pickLineFrom(EVENT_DIALOGUES.catChase)
             showBubble({ id: `cat-chs-${Math.round(now)}`, text: chaseMsg, variant: 'angry' }, 2000, true)
             if (s.cat) {
               const exitPt = pickCatExitPoint(s.cat.x, s.cat.y, true)
@@ -1804,8 +1789,7 @@ export default function PixelSpaceScene() {
                 s.cat.speed = 175
                 triggerJump(1)
                 s.wiggleLeft = 0.5
-                const madAgain = pickDistinct(CAT_ANGRY_LINES, s.lastCatAngryDialogue)
-                s.lastCatAngryDialogue = madAgain
+                const { text: madAgain } = pickLineFrom(EVENT_DIALOGUES.catAngry)
                 showBubble({ id: `cat-ang2-${Math.round(now)}`, text: madAgain, variant: 'angry' }, 1700, true)
               }
               const targetX = Math.max(4, Math.min(s.w - alienW - 4, s.cat.x + 16 - alienW / 2))
@@ -1835,17 +1819,36 @@ export default function PixelSpaceScene() {
         } else if (s.mode === 'asteroid' && s.eventData) {
           const ev = s.eventData
           const live = ev.asteroids.filter((a) => !a.destroyed)
-          if (!ev.celebrating) {
+
+          // Update pixel debris fragments
+          for (let i = ev.fragments.length - 1; i >= 0; i--) {
+            const fr = ev.fragments[i]
+            fr.life -= dt
+            fr.x += fr.vx * dt
+            fr.y += fr.vy * dt
+            fr.vy += 35 * dt
+            if (fr.life <= 0) ev.fragments.splice(i, 1)
+          }
+
+          if (ev.phase === 'detect') {
             for (const ast of live) {
               ast.x += ast.vx * dt
               ast.y += ast.vy * dt
-              if (ast.y < 6 || ast.y > s.h - 24) ast.vy *= -1
-              if (ast.x < -36) ast.x = s.w + 30
-              if (ast.x > s.w + 36) ast.x = -30
+            }
+            if (now >= ev.fightAt) {
+              ev.phase = 'fight'
+            }
+          } else if (ev.phase === 'fight') {
+            for (const ast of live) {
+              ast.x += ast.vx * dt
+              ast.y += ast.vy * dt
+              if (ast.y < 10 || ast.y > s.h - 26) ast.vy *= -1
+              if (ast.x < 10 && ast.vx < 0) ast.vx *= -1
+              if (ast.x > s.w - 30 && ast.vx > 0) ast.vx *= -1
               const distToAlien = Math.hypot(ast.x + 9 - (s.x + alienW / 2), ast.y + 9 - (s.y + alienH / 2))
-              if (distToAlien < 44 && s.jumpY === 0) {
+              if (distToAlien < 48 && s.jumpY === 0) {
                 triggerJump(1)
-                s.x = Math.max(4, Math.min(s.w - alienW - 4, s.x + (ast.x > s.x ? -20 : 20)))
+                s.x = Math.max(8, Math.min(s.w - alienW - 8, s.x + (ast.x > s.x ? -24 : 24)))
               }
             }
 
@@ -1856,44 +1859,70 @@ export default function PixelSpaceScene() {
                 return da < db ? a : best
               }, live[0])
 
-              const desiredY = Math.max(6, Math.min(s.h - alienH - 6, target.y - 2))
+              const desiredY = Math.max(10, Math.min(s.h - alienH - 10, target.y - 4))
               const dy = desiredY - s.y
-              if (Math.abs(dy) > 3) s.y += Math.sign(dy) * Math.min(Math.abs(dy), 115 * dt)
+              if (Math.abs(dy) > 3) s.y += Math.sign(dy) * Math.min(Math.abs(dy), 125 * dt)
+
+              // Keep comfortable shooting clearance horizontally
+              const dxCenter = target.x - s.x
+              if (Math.abs(dxCenter) < 62) {
+                const pushDir = target.x >= s.x ? -1 : 1
+                s.x = Math.max(8, Math.min(s.w - alienW - 8, s.x + pushDir * 95 * dt))
+              }
 
               ev.fireCooldown -= dt
               if (ev.fireCooldown <= 0) {
-                ev.fireCooldown = 0.4
+                ev.fireCooldown = 0.34
                 const dir = target.x + 9 >= s.x + alienW / 2 ? 1 : -1
                 const dxLaser = target.x + 9 - (s.x + (dir > 0 ? alienW : 0))
                 const dyLaser = target.y + 9 - (s.y + alienH / 2)
-                const lDist = Math.max(40, Math.hypot(dxLaser, dyLaser))
+                const lDist = Math.max(30, Math.hypot(dxLaser, dyLaser))
                 s.lasers.push({
                   x: s.x + (dir > 0 ? alienW : -6),
                   y: s.y + alienH / 2 - 1,
-                  vx: (dxLaser / lDist) * 330,
-                  vy: (dyLaser / lDist) * 330,
+                  vx: (dxLaser / lDist) * 350,
+                  vy: (dyLaser / lDist) * 350,
                 })
+                if (!ev.saidLock) {
+                  ev.saidLock = true
+                  const { text } = pickLineFrom(EVENT_DIALOGUES.asteroidShoot)
+                  showBubble({ id: `ast-sht-${Math.round(now)}`, text, variant: 'angry' }, 2000, true)
+                }
               }
 
               for (let i = s.lasers.length - 1; i >= 0; i--) {
                 const l = s.lasers[i]
                 for (const ast of live) {
-                  if (!ast.destroyed && l.x >= ast.x - 4 && l.x <= ast.x + 22 && l.y >= ast.y - 4 && l.y <= ast.y + 22) {
+                  if (!ast.destroyed && l.x >= ast.x - 6 && l.x <= ast.x + 24 && l.y >= ast.y - 6 && l.y <= ast.y + 24) {
                     s.lasers.splice(i, 1)
                     ast.hp -= 1
+                    ast.cracked = true
+                    spawnBurst(ast.x + 9, ast.y + 9, 6, 55)
                     if (ast.hp <= 0) {
                       ast.destroyed = true
-                      spawnBurst(ast.x + 10, ast.y + 10, 14, 90)
+                      spawnBurst(ast.x + 9, ast.y + 9, 14, 95)
+                      for (let f = 0; f < 4; f++) {
+                        const ang = (Math.PI * 2 * f) / 4 + randRange(-0.35, 0.35)
+                        const spd = randRange(48, 92)
+                        ev.fragments.push({
+                          x: ast.x + 8,
+                          y: ast.y + 8,
+                          vx: Math.cos(ang) * spd,
+                          vy: Math.sin(ang) * spd - 12,
+                          life: 0.75,
+                          size: f % 2 === 0 ? 4 : 3,
+                        })
+                      }
                     }
                     break
                   }
                 }
               }
             } else {
-              ev.celebrating = true
+              ev.phase = 'celebrate'
               ev.celebrateUntil = now + 1700
               triggerJump(2)
-              const winMsg = pickDistinct(['MISSION ACCOMPLISHED!', 'THREAT ELIMINATED!', "I'M THE MAIN CHARACTER HERE."], '')
+              const { text: winMsg } = pickLineFrom(EVENT_DIALOGUES.asteroidWin)
               showBubble({ id: `ast-win-${Math.round(now)}`, text: winMsg, variant: 'normal' }, 2200, true)
             }
             if (now >= s.modeUntil) endEventToRoam(now)
@@ -1902,51 +1931,119 @@ export default function PixelSpaceScene() {
           }
         } else if (s.mode === 'ufo' && s.eventData) {
           const ufo = s.eventData
-          if (ufo.abduct) {
-            if (ufo.phase === 'approach') {
-              const dx = s.x - 2 - ufo.x
-              if (Math.abs(dx) > 6) {
-                ufo.x += Math.sign(dx) * Math.min(Math.abs(dx), 120 * dt)
-              } else {
-                ufo.phase = 'scan'
-                ufo.scanActive = true
-                ufo.phaseUntil = now + 750
-                triggerJump(1)
-              }
-            } else if (ufo.phase === 'scan') {
-              ufo.x = s.x - 2
-              if (now >= ufo.phaseUntil) {
-                ufo.scanActive = false
-                ufo.phase = 'beam'
-                ufo.beamActive = true
-                ufo.phaseUntil = now + 1500
-                ufo.savedY = s.y
-              }
-            } else if (ufo.phase === 'beam') {
-              const liftY = Math.max(20, ufo.y + 18)
-              s.y += (liftY - s.y) * Math.min(1, dt * 4.2)
-              s.tilt = Math.sin(now * 0.015) * 0.14
-              if (now >= ufo.phaseUntil) {
-                ufo.phase = 'release'
-                ufo.beamActive = false
-                const msg = pickDistinct(['I WAS NOT READY FOR THAT!', 'WHO IS RESPONSIBLE FOR THIS?', 'THAT WAS DEFINITELY NOT PLANNED.'], '')
-                showBubble({ id: `ufo-ret-${Math.round(now)}`, text: msg, variant: 'angry' }, 2500, true)
-              }
-            } else {
-              s.y += (ufo.savedY - s.y) * Math.min(1, dt * 6)
-              ufo.x += (ufo.vx >= 0 ? 1 : -1) * 165 * dt
-              if (Math.abs(s.y - ufo.savedY) < 2 && (ufo.x < -55 || ufo.x > s.w + 55)) {
-                s.y = ufo.savedY
-                endEventToRoam(now)
-              }
+
+          // Update downward UFO plasma bolts
+          for (let i = ufo.bolts.length - 1; i >= 0; i--) {
+            const b = ufo.bolts[i]
+            b.x += b.vx * dt
+            b.y += b.vy * dt
+            const nearAlien = Math.hypot(b.x - (s.x + alienW / 2), b.y - (s.y + alienH / 2))
+            if (nearAlien < 34 && s.jumpY === 0) {
+              triggerJump(1)
+              s.x = Math.max(8, Math.min(s.w - alienW - 8, s.x + (s.x > s.w / 2 ? -28 : 28)))
             }
-          } else {
+            if (b.y > s.h + 10) ufo.bolts.splice(i, 1)
+          }
+
+          if (ufo.phase === 'enter') {
             ufo.x += ufo.vx * dt
-            if (!ufo.ignoredNoticed && ((ufo.vx > 0 && ufo.x > s.w * 0.72) || (ufo.vx < 0 && ufo.x < s.w * 0.28))) {
-              ufo.ignoredNoticed = true
-              showBubble({ id: `ufo-ign-${Math.round(now)}`, text: 'WHAT WAS THAT?!', variant: 'normal' }, 2400, true)
+            const enteredScene = ufo.dir > 0 ? ufo.x > Math.max(36, s.w * 0.14) : ufo.x < Math.min(s.w - 60, s.w * 0.82)
+            if (enteredScene) {
+              ufo.phase = 'notice'
+              ufo.phaseUntil = now + 1100
+              triggerJump(1)
+              const { text } = pickLineFrom(EVENT_DIALOGUES.ufoNotice)
+              showBubble({ id: `ufo-not-${Math.round(now)}`, text, variant: 'normal' }, 2000, true)
             }
-            if (ufo.x < -55 || ufo.x > s.w + 55 || now >= s.modeUntil) endEventToRoam(now)
+          } else if (ufo.phase === 'notice') {
+            const desiredX = Math.max(12, Math.min(s.w - 44, s.x - 4))
+            ufo.x += (desiredX - ufo.x) * Math.min(1, dt * 3.5)
+            if (now >= ufo.phaseUntil) {
+              ufo.phase = 'attack'
+              ufo.scanActive = true
+              ufo.phaseUntil = now + 2200
+              const { text } = pickLineFrom(EVENT_DIALOGUES.ufoAttack)
+              showBubble({ id: `ufo-atk-${Math.round(now)}`, text, variant: 'angry' }, 2100, true)
+            }
+          } else if (ufo.phase === 'attack') {
+            const hoverX = Math.max(12, Math.min(s.w - 44, s.x + Math.sin(now * 0.005) * 26))
+            ufo.x += (hoverX - ufo.x) * Math.min(1, dt * 4)
+            ufo.boltTimer -= dt
+            if (ufo.boltTimer <= 0) {
+              ufo.boltTimer = 0.72
+              ufo.bolts.push({
+                x: ufo.x + 14,
+                y: ufo.y + 18,
+                vx: (s.x + alienW / 2 - (ufo.x + 14)) * 0.75,
+                vy: 155,
+              })
+            }
+            if (now >= ufo.phaseUntil) {
+              ufo.scanActive = false
+              ufo.phase = 'counter'
+              ufo.phaseUntil = now + 3200
+              triggerJump(1)
+              s.x = Math.max(8, Math.min(s.w - alienW - 8, s.x + (s.x > s.w / 2 ? -32 : 32)))
+              const { text } = pickLineFrom(EVENT_DIALOGUES.ufoCounter)
+              showBubble({ id: `ufo-cnt-${Math.round(now)}`, text, variant: 'angry' }, 2100, true)
+            }
+          } else if (ufo.phase === 'counter') {
+            const targetX = ufo.x + 14
+            const dxMove = Math.max(10, Math.min(s.w - alienW - 10, targetX - alienW / 2)) - s.x
+            if (Math.abs(dxMove) > 8) s.x += Math.sign(dxMove) * Math.min(Math.abs(dxMove), 95 * dt)
+
+            ufo.fireCooldown -= dt
+            if (ufo.fireCooldown <= 0) {
+              ufo.fireCooldown = 0.36
+              const sx = s.x + alienW / 2
+              const sy = s.y + 2
+              const ddx = targetX - sx
+              const ddy = ufo.y + 10 - sy
+              const dLen = Math.max(20, Math.hypot(ddx, ddy))
+              s.lasers.push({ x: sx, y: sy, vx: (ddx / dLen) * 340, vy: (ddy / dLen) * 340 })
+            }
+
+            for (let i = s.lasers.length - 1; i >= 0; i--) {
+              const l = s.lasers[i]
+              if (l.x >= ufo.x - 4 && l.x <= ufo.x + 38 && l.y >= ufo.y - 4 && l.y <= ufo.y + 22) {
+                s.lasers.splice(i, 1)
+                ufo.hp -= 1
+                spawnBurst(ufo.x + 16, ufo.y + 10, 9, 75, true)
+                break
+              }
+            }
+
+            if (ufo.hp <= 0 || now >= ufo.phaseUntil) {
+              ufo.phase = 'escape'
+              ufo.vx = (ufo.x >= s.w / 2 ? 1 : -1) * 185
+              spawnBurst(ufo.x + 16, ufo.y + 10, 12, 85)
+            }
+          } else if (ufo.phase === 'escape') {
+            ufo.x += ufo.vx * dt
+            if (Math.random() < dt * 10) {
+              s.particles.push({
+                x: ufo.x + 16,
+                y: ufo.y + 8,
+                vx: randRange(-15, 15),
+                vy: -16,
+                life: 0.4,
+                maxLife: 0.4,
+                size: 2,
+                color: '#71717a',
+              })
+            }
+            if (ufo.x < -50 || ufo.x > s.w + 50) {
+              ufo.phase = 'celebrate'
+              ufo.celebrateUntil = now + 1800
+              triggerJump(2)
+              const { text } = pickLineFrom(EVENT_DIALOGUES.ufoWin)
+              showBubble({ id: `ufo-win-${Math.round(now)}`, text, variant: 'normal' }, 2200, true)
+            }
+          } else if (ufo.phase === 'celebrate') {
+            if (now >= ufo.celebrateUntil) endEventToRoam(now)
+          }
+          if (now >= s.modeUntil && ufo.phase !== 'celebrate') {
+            endEventToRoam(now)
           }
         } else if (s.mode === 'spaceTreasure' && s.eventData) {
           const tr = s.eventData
@@ -1964,16 +2061,16 @@ export default function PixelSpaceScene() {
               if (tr.reward === 'gold') {
                 triggerJump(2)
                 spawnBurst(tr.x + 10, tr.y + 4, 16, 85, true)
-                const msg = pickDistinct(['JACKPOT!', "FINALLY, I'M RICH!"], '')
-                showBubble({ id: `trs-g-${Math.round(now)}`, text: msg, variant: 'normal' }, 2500, true)
+                const { text: msg } = pickLineFrom(['JACKPOT!', "FINALLY, I'M RICH!"])
+                showBubble({ id: `trs-g-${Math.round(now)}`, text: msg, variant: 'normal' }, 2400, true)
               } else if (tr.reward === 'coffee') {
                 triggerJump(2)
                 spawnBurst(tr.x + 10, tr.y + 2, 10, 65, true)
-                const msg = pickDistinct(['WHERE IS MY COFFEE? RIGHT HERE!', 'BEST TREASURE EVER.'], '')
-                showBubble({ id: `trs-c-${Math.round(now)}`, text: msg, variant: 'normal' }, 2500, true)
+                const { text: msg } = pickLineFrom(['FREE SPACE COFFEE!', 'BEST TREASURE EVER.'])
+                showBubble({ id: `trs-c-${Math.round(now)}`, text: msg, variant: 'normal' }, 2400, true)
               } else {
-                const msg = pickDistinct(['ALL THAT FOR NOTHING?', "WHERE'S MY TREASURE?", 'I SHOULD HAVE STAYED IN BED.'], '')
-                showBubble({ id: `trs-e-${Math.round(now)}`, text: msg, variant: 'angry' }, 2500, true)
+                const { text: msg } = pickLineFrom(['ALL THAT FOR NOTHING?', "WHERE'S MY TREASURE?", 'WHO EMPTIED THIS CHEST?!'])
+                showBubble({ id: `trs-e-${Math.round(now)}`, text: msg, variant: 'angry' }, 2400, true)
               }
             }
           } else if (now >= tr.openAt) {
@@ -2002,8 +2099,8 @@ export default function PixelSpaceScene() {
               s.ty = Math.max(6, Math.min(s.h - alienH - 6, s.y < s.h / 2 ? s.h - alienH - 8 : 8))
               s.speed = 185
               triggerJump(1)
-              const msg = pickDistinct(['OKAY, MAYBE NOT.', 'RETREAT! RETREAT!', 'SOMEONE PLEASE HELP.'], '')
-              showBubble({ id: `rob-3-${Math.round(now)}`, text: msg, variant: 'angry' }, 2400, true)
+              const { text: msg } = pickLineFrom(['OKAY, MAYBE NOT.', 'RETREAT! RETREAT!', 'SOMEONE CALL SPACE SUPPORT!'])
+              showBubble({ id: `rob-3-${Math.round(now)}`, text: msg, variant: 'angry' }, 2300, true)
             }
           } else if (rob.phase === 'chase') {
             const dx = s.x - rob.x
@@ -2069,7 +2166,7 @@ export default function PixelSpaceScene() {
           const ev = s.eventData
           if (ev.phase === 'watching' && now >= ev.wishAt) {
             ev.phase = 'wish'
-            const msg = pickDistinct(['I WISH FOR MORE RAM.', 'THAT WAS BEAUTIFUL.'], '')
+            const { text: msg } = pickLineFrom(['I WISH FOR MORE RAM.', 'THAT WAS BEAUTIFUL.'])
             showBubble({ id: `star-w-${Math.round(now)}`, text: msg, variant: 'normal' }, 2400, true)
           } else if (ev.phase === 'wish' && !ev.celebrated && now >= ev.celebrateAt) {
             ev.celebrated = true
@@ -2151,8 +2248,8 @@ export default function PixelSpaceScene() {
               dl.openedAt = now + 2400
               triggerJump(1)
               spawnBurst(dl.dropX + 8, dl.dropY, 10, 60, true)
-              const msg = pickDistinct(['FINALLY, MY COFFEE!', 'BEST DELIVERY EVER.'], '')
-              showBubble({ id: `del-cof-${Math.round(now)}`, text: msg, variant: 'normal' }, 2500, true)
+              const { text: msg } = pickLineFrom(['FINALLY, MY COFFEE!', 'BEST DELIVERY EVER.'])
+              showBubble({ id: `del-cof-${Math.round(now)}`, text: msg, variant: 'normal' }, 2400, true)
             }
           } else if (now >= dl.openedAt) {
             endEventToRoam(now)
@@ -2238,7 +2335,7 @@ export default function PixelSpaceScene() {
               } else {
                 sat.crashPhase = 'inspected'
                 sat.inspectUntil = now + 2000
-                const msg = pickDistinct(['WHO IS RESPONSIBLE FOR THIS?', 'BACK TO IMPORTANT ALIEN BUSINESS.'], '')
+                const { text: msg } = pickLineFrom(['WHO IS RESPONSIBLE FOR THIS?', 'ANOTHER BROKEN SATELLITE!'])
                 showBubble({ id: `sat-ins-${Math.round(now)}`, text: msg, variant: 'normal' }, 2100, true)
               }
             } else if (now >= sat.inspectUntil) {
@@ -2287,7 +2384,7 @@ export default function PixelSpaceScene() {
           if (!ev.scolded && now >= ev.scoldAt) {
             ev.scolded = true
             s.wiggleLeft = 0.65
-            const msg = pickDistinct(['WHO IS RESPONSIBLE FOR THIS?', 'ANOTHER DAY, ANOTHER PROBLEM.'], '')
+            const { text: msg } = pickLineFrom(['WHY SO MANY SPACESHIPS?!', 'TRAFFIC JAM IN ORBIT!'])
             showBubble({ id: `trf-2-${Math.round(now)}`, text: msg, variant: 'angry' }, 2100, true)
           }
           if (!anyActive || now >= s.modeUntil) endEventToRoam(now)
@@ -2330,10 +2427,10 @@ export default function PixelSpaceScene() {
             fs.caughtAt = now + 2300
             triggerJump(1)
             spawnBurst(s.x + (fs.dir > 0 ? alienW + 22 : -22), s.y + alienH, 10, 65, fs.catchKind === 'fish')
-            const msg =
+            const { text: msg } =
               fs.catchKind === 'fish'
-                ? pickDistinct(['MISSION ACCOMPLISHED!', 'DID ANYONE SEE THAT?'], '')
-                : pickDistinct(['OKAY, THAT WAS EMBARRASSING.', 'I SHOULD HAVE STAYED IN BED.'], '')
+                ? pickLineFrom(['MISSION SUCCESSFUL!', 'CAUGHT A SPACE FISH!'])
+                : pickLineFrom(['OKAY, THAT WAS EMBARRASSING.', 'WHO THREW A BOOT IN ORBIT?!'])
             showBubble({ id: `fsh-c-${Math.round(now)}`, text: msg, variant: fs.catchKind === 'fish' ? 'normal' : 'angry' }, 2200, true)
           } else if (fs.phase === 'caught' && now >= fs.caughtAt) {
             endEventToRoam(now)
@@ -2351,7 +2448,7 @@ export default function PixelSpaceScene() {
               triggerJump(2)
               s.wiggleLeft = 0.65
               spawnBurst(sw.astX + 10, sw.astY + 10, 10, 75)
-              const msg = pickDistinct(['WHO IS RESPONSIBLE FOR THIS?', 'OKAY, THAT WAS EMBARRASSING.'], '')
+              const { text: msg } = pickLineFrom(['OUCH! MY ANTENNA!', 'WHO PUT AN ASTEROID HERE?!'])
               showBubble({ id: `slw-bk-${Math.round(now)}`, text: msg, variant: 'angry' }, 2100, true)
             }
           } else if (now >= sw.wakeAt) {
@@ -2397,7 +2494,7 @@ export default function PixelSpaceScene() {
               triggerJump(1)
               s.wiggleLeft = 0.7
               spawnBurst(s.x + alienW / 2, s.y + alienH, 10, 70)
-              const msg = pickDistinct(['THAT WAS DEFINITELY NOT PLANNED.', 'DID ANYONE SEE THAT?', 'OKAY, THAT WAS EMBARRASSING.'], '')
+              const { text: msg } = pickLineFrom(['THAT WAS NOT PART OF THE PLAN!', 'DID ANYONE SEE THAT?', 'ALMOST STUCK THE LANDING!'])
               showBubble({ id: `msf-tm-${Math.round(now)}`, text: msg, variant: 'angry' }, 2100, true)
             }
           } else if (ms.phase === 'tumble') {
@@ -2421,7 +2518,7 @@ export default function PixelSpaceScene() {
             if (now >= al.calmAt) {
               al.phase = 'falseAlarm'
               s.wiggleLeft = 0
-              const msg = pickDistinct(['OKAY, THAT WAS EMBARRASSING.', 'BACK TO IMPORTANT ALIEN BUSINESS.'], '')
+              const { text: msg } = pickLineFrom(['FALSE ALARM... WHEW.', 'WHO PRESSED THE PANIC BUTTON?!'])
               showBubble({ id: `alm-ok-${Math.round(now)}`, text: msg, variant: 'normal' }, 2200, true)
             }
           }
@@ -2512,14 +2609,25 @@ export default function PixelSpaceScene() {
         }
       }
 
-      // Periodic general/promotional dialogue every 12-20s when roaming (never interrupts events or active promo)
-      if (!document.hidden && s.mode === 'roam' && now >= s.nextDialogueAt && !promoActiveRef.current) {
-        s.nextDialogueAt = now + randRange(12000, 20000)
-        if (!isPokedRef.current && !hasBubbleRef.current) {
-          const item = pickAutoDialogue(now)
-          const duration = item.actionLabel ? randInt(8500, 12000) : randInt(4400, 6200)
-          if (!s.reducedMotion && Math.random() < 0.35) triggerJump(1)
-          showBubble({ id: `dlg-${Math.round(now)}`, ...item, variant: 'normal' }, duration)
+      // Reduced-motion fallback for fair promotions & dialogues (when main animation block is skipped)
+      if (!document.hidden && s.reducedMotion && s.mode === 'roam' && !isPokedRef.current && !hasBubbleRef.current && !promoActiveRef.current) {
+        if (now >= s.nextPromoAt) {
+          s.nextPromoAt = now + randRange(...INTERVALS.promo)
+          recordCategory('promo')
+          const { promoKind, promoItem } = selectFairPromo(
+            s.promoKindCounts,
+            s.lastPromoKind,
+            s.recentDialogues,
+            lastDialogueGroupRef
+          )
+          s.lastPromoKind = promoKind
+          s.lastDialogueGroup = lastDialogueGroupRef.current
+          showBubble({ id: `prm-${Math.round(now)}`, ...promoItem, variant: 'normal' }, randInt(8500, 12000))
+        } else if (now >= s.nextDialogueAt) {
+          s.nextDialogueAt = now + randRange(...INTERVALS.dialogue)
+          recordCategory('dialogue')
+          const line = pickLineFrom(buildGeneralDialoguePool())
+          showBubble({ id: `dlg-${Math.round(now)}`, ...line, variant: 'normal' }, randInt(4400, 6200))
         }
       }
 
@@ -2774,8 +2882,18 @@ export default function PixelSpaceScene() {
         for (const ast of s.eventData.asteroids) {
           if (!ast.destroyed) {
             drawPixelSprite(ctx, ASTEROID_SPRITE, ast.x, ast.y, s.objPx, s.accent)
+            if (ast.cracked) {
+              ctx.fillStyle = '#000000'
+              ctx.fillRect(Math.round(ast.x + 6), Math.round(ast.y + 6), 3, 2)
+            }
           }
         }
+        for (const fr of s.eventData.fragments) {
+          ctx.globalAlpha = Math.max(0, fr.life / 0.75)
+          ctx.fillStyle = fr.size > 3 ? '#ffffff' : s.accent
+          ctx.fillRect(Math.round(fr.x), Math.round(fr.y), fr.size, fr.size)
+        }
+        ctx.globalAlpha = 1
       }
 
       if (s.mode === 'satellite' && s.eventData) {
@@ -2787,22 +2905,14 @@ export default function PixelSpaceScene() {
         if (ufo.scanActive) {
           const bx = Math.round(ufo.x + 4 * s.objPx)
           const by = Math.round(ufo.y + 6 * s.objPx)
-          ctx.globalAlpha = 0.45
+          ctx.globalAlpha = 0.4
           ctx.fillStyle = s.accent
           ctx.fillRect(bx, by, 2, Math.max(10, Math.round(s.y - by)))
           ctx.globalAlpha = 1
         }
-        if (ufo.beamActive) {
-          const bx = Math.round(ufo.x + 2 * s.objPx)
-          const by = Math.round(ufo.y + 6 * s.objPx)
-          const beamH = Math.max(12, Math.round(s.y + alienH - by))
-          for (let row = 0; row < beamH; row += 5) {
-            const spread = Math.round((row / beamH) * 8)
-            ctx.globalAlpha = 0.32
-            ctx.fillStyle = s.accent
-            ctx.fillRect(bx - spread, by + row, 8 * s.objPx + spread * 2, 2)
-          }
-          ctx.globalAlpha = 1
+        for (const b of ufo.bolts) {
+          ctx.fillStyle = '#ef4444'
+          ctx.fillRect(Math.round(b.x), Math.round(b.y), 3, 6)
         }
         drawPixelSprite(ctx, UFO_SPRITE, ufo.x, ufo.y, s.objPx, s.accent)
       }
@@ -2861,9 +2971,19 @@ export default function PixelSpaceScene() {
         else if (s.eventData.phase === 'celebrate') spriteName = 'excited'
         else spriteName = 'angry'
       } else if (s.mode === 'asteroid') {
-        spriteName = s.eventData?.celebrating ? 'excited' : 'angry'
+        spriteName =
+          s.eventData?.phase === 'celebrate'
+            ? 'excited'
+            : s.eventData?.phase === 'detect'
+              ? 'surprised'
+              : 'angry'
       } else if (s.mode === 'ufo') {
-        spriteName = s.eventData?.abduct ? 'surprised' : s.eventData?.ignoredNoticed ? 'angry' : s.stepFrame === 0 ? 'excited' : 'idle1'
+        spriteName =
+          s.eventData?.phase === 'celebrate'
+            ? 'excited'
+            : s.eventData?.phase === 'notice' || s.eventData?.phase === 'enter'
+              ? 'surprised'
+              : 'angry'
       } else if (s.mode === 'robot') {
         spriteName = s.eventData?.phase === 'chase' ? 'surprised' : 'angry'
       } else if (s.mode === 'sleepyAlien') {

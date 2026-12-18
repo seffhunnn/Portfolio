@@ -61,25 +61,25 @@ export default function DynamicBackground() {
       <style>{`
         @keyframes floatMessyLeft {
           0% {
-            transform: translate3d(0, 0, 0) rotate(0deg);
+            transform: translate3d(72px, 0, 0) rotate(0deg);
           }
           50% {
-            transform: translate3d(6px, -14px, 0) rotate(1.5deg);
+            transform: translate3d(78px, -14px, 0) rotate(1.5deg);
           }
           100% {
-            transform: translate3d(0, 0, 0) rotate(0deg);
+            transform: translate3d(72px, 0, 0) rotate(0deg);
           }
         }
 
         @keyframes floatMessyRight {
           0% {
-            transform: translate3d(0, 0, 0) rotate(0deg);
+            transform: translate3d(-72px, 0, 0) rotate(0deg);
           }
           50% {
-            transform: translate3d(-8px, 12px, 0) rotate(-2deg);
+            transform: translate3d(-80px, 12px, 0) rotate(-2deg);
           }
           100% {
-            transform: translate3d(0, 0, 0) rotate(0deg);
+            transform: translate3d(-72px, 0, 0) rotate(0deg);
           }
         }
 
