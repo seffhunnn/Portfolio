@@ -92,7 +92,7 @@ function ExperienceEntry({ exp, index, isLast }) {
           <div className="flex items-start justify-between gap-4 mb-1">
             <p
               className="text-[15px] sm:text-[15.5px] font-semibold leading-snug tracking-tight transition-colors duration-200"
-              style={{ color: hovered ? '#ffdd00' : '#e4e4e7' }}
+              style={{ color: hovered ? 'var(--accent)' : '#e4e4e7' }}
             >
               {exp.company}
             </p>
@@ -132,11 +132,11 @@ function ExperienceEntry({ exp, index, isLast }) {
 export default function Experience() {
   return (
     <section id="experience" className="pt-6 pb-2 sm:pt-8 sm:pb-3 relative z-10">
-      <div className="max-w-[940px] mx-auto px-5 sm:px-8">
+      <div className="max-w-[1080px] mx-auto px-5 sm:px-8">
 
         {/* Section heading */}
         <div className="flex items-center gap-2.5 mb-2.5 sm:mb-3">
-          <span className="w-0.5 h-3.5 rounded-full bg-[#ffdd00]" />
+          <span className="w-0.5 h-3.5 rounded-full bg-[var(--accent)] transition-colors duration-300" />
           <h2 className="text-[16px] sm:text-[18px] font-bold text-zinc-100 tracking-tight">
             Experience so far
           </h2>

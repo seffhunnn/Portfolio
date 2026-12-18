@@ -86,7 +86,7 @@ function ProjectCard({ project }) {
                   href={project.live}
                   target="_blank"
                   rel="noreferrer"
-                  className="p-1 rounded bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-[#ffdd00]"
+                  className="p-1 rounded bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-[var(--accent)] transition-colors"
                 >
                   <ExternalLink size={13} />
                 </a>
@@ -208,12 +208,12 @@ export default function Projects() {
 
   return (
     <section id="projects" className="pt-6 pb-2 sm:pt-8 sm:pb-3 relative z-10">
-      <div className="max-w-[940px] mx-auto px-5 sm:px-8">
+      <div className="max-w-[1080px] mx-auto px-5 sm:px-8">
         
         {/* Section Heading */}
         <div className="flex items-center justify-between mb-2.5 sm:mb-3">
           <div className="flex items-center gap-2.5">
-            <span className="w-0.5 h-3.5 rounded-full bg-[#ffdd00]" />
+            <span className="w-0.5 h-3.5 rounded-full bg-[var(--accent)] transition-colors duration-300" />
             <h2 className="text-[16px] sm:text-[18px] font-bold text-zinc-100 tracking-tight">
               Selected work
             </h2>
@@ -223,7 +223,7 @@ export default function Projects() {
               href={`${personal.github}?tab=repositories`}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[11.5px] font-mono text-zinc-400 hover:text-[#ffdd00] flex items-center gap-1 transition-colors select-none"
+              className="text-[11.5px] font-mono text-zinc-400 hover:text-[var(--accent)] flex items-center gap-1 transition-colors select-none"
             >
               All repositories <ArrowUpRight size={13} />
             </a>
@@ -239,7 +239,7 @@ export default function Projects() {
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true, amount: 0.05 }}
           transition={{ duration: 0.4, ease: [0.25, 1, 0.5, 1] }}
-          className="max-w-[860px] mx-auto will-change-transform transform-gpu"
+          className="max-w-[980px] mx-auto will-change-transform transform-gpu"
         >
           {/* Initial 2 Projects */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4.5 sm:gap-5">
@@ -279,7 +279,7 @@ export default function Projects() {
                 <span>{showAll ? 'Show less' : `Show more (+${extraProjects.length})`}</span>
                 <ChevronDown
                   size={13}
-                  className={`transition-transform duration-300 ${showAll ? 'rotate-180 text-[#ffdd00]' : 'text-zinc-400'}`}
+                  className={`transition-transform duration-300 ${showAll ? 'rotate-180 text-[var(--accent)]' : 'text-zinc-400'}`}
                 />
               </button>
             </div>

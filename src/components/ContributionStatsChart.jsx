@@ -91,11 +91,11 @@ export default function ContributionStatsChart({ dailyData = [], loading = false
         >
           <defs>
             <linearGradient id="amberCurveGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#c28000" stopOpacity="0.18" />
-              <stop offset="100%" stopColor="#c28000" stopOpacity="0.0" />
+              <stop offset="0%" stopColor="var(--chart-line)" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="var(--chart-line)" stopOpacity="0.0" />
             </linearGradient>
             <filter id="amberGlowEffect" x="-20%" y="-20%" width="140%" height="140%">
-              <feDropShadow dx="0" dy="0" stdDeviation="1" floodColor="#c28000" floodOpacity="0.25" />
+              <feDropShadow dx="0" dy="0" stdDeviation="1" floodColor="var(--chart-line)" floodOpacity="0.25" />
             </filter>
           </defs>
 
@@ -153,16 +153,17 @@ export default function ContributionStatsChart({ dailyData = [], loading = false
             />
           )}
 
-          {/* Smooth Warm Golden Amber Wave Line */}
+          {/* Smooth Wave Line */}
           {linePath && (
             <path
               d={linePath}
               fill="none"
-              stroke="#c28000"
+              stroke="var(--chart-line)"
               strokeWidth="1.6"
               strokeLinecap="round"
               strokeLinejoin="round"
               filter="url(#amberGlowEffect)"
+              style={{ transition: 'stroke 250ms ease' }}
               className={isLoading ? "animate-pulse" : ""}
             />
           )}
@@ -193,8 +194,8 @@ export default function ContributionStatsChart({ dailyData = [], loading = false
                   cx={pt.x}
                   cy={pt.y}
                   r={isHovered ? 3.6 : 2.2}
-                  fill={isHovered ? '#ffdd00' : '#3d2800'}
-                  stroke={isHovered ? '#ffdd00' : '#c28000'}
+                  fill={isHovered ? 'var(--accent)' : 'var(--chart-dot-fill)'}
+                  stroke={isHovered ? 'var(--accent)' : 'var(--chart-line)'}
                   strokeWidth={isHovered ? 1.5 : 1}
                   style={{ transition: 'all 150ms ease' }}
                   onMouseEnter={() => setHoveredPoint(pt)}
@@ -217,7 +218,7 @@ export default function ContributionStatsChart({ dailyData = [], loading = false
           >
             <div className="text-zinc-400 text-[9px] leading-none mb-1">{hoveredPoint.date}</div>
             <div className="font-bold text-white leading-none">
-              <span className="text-[#ffdd00]">{hoveredPoint.count}</span>
+              <span className="text-[var(--accent)]">{hoveredPoint.count}</span>
               <span className="text-zinc-400 font-normal"> contribution{hoveredPoint.count !== 1 ? 's' : ''}</span>
             </div>
           </div>

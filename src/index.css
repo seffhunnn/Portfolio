@@ -4,6 +4,22 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --accent: #ffdd00;
+  --accent-rgb: 255, 221, 0;
+  --accent-hover: #e6c800;
+  --heatmap-l1: #3d2800;
+  --heatmap-l2: #7a5200;
+  --heatmap-l3: #c28000;
+  --heatmap-l4: #ffdd00;
+  --heatmap-b1: rgba(61, 40, 0, 0.3);
+  --heatmap-b2: rgba(122, 82, 0, 0.2);
+  --heatmap-b3: rgba(194, 128, 0, 0.2);
+  --heatmap-b4: rgba(255, 221, 0, 0.2);
+  --chart-line: #c28000;
+  --chart-dot-fill: #3d2800;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -69,12 +85,12 @@ body {
   border-color: rgba(255, 255, 255, 0.2);
   transform: translate3d(0, -5px, 0);
   box-shadow: 0 20px 40px 0 rgba(0, 0, 0, 0.7), 
-              0 0 30px rgba(255, 221, 0, 0.08); /* More visible yellow glow */
+              0 0 30px rgba(var(--accent-rgb), 0.08); /* More visible accent glow */
 }
 
 /* Glow button */
 .btn-primary {
-  background: #ffdd00;
+  background: var(--accent);
   color: #000000;
   font-weight: 600;
   padding: 0.75rem 1.75rem;
@@ -82,7 +98,7 @@ body {
   font-size: 0.9rem;
   letter-spacing: 0.01em;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  border: 1.5px solid #ffdd00;
+  border: 1.5px solid var(--accent);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -90,8 +106,8 @@ body {
 }
 
 .btn-primary:hover {
-  background: #ffdd00;
-  box-shadow: 0 0 40px rgba(255, 221, 0, 0.3), 0 8px 30px rgba(0, 0, 0, 0.5);
+  background: var(--accent);
+  box-shadow: 0 0 40px rgba(var(--accent-rgb), 0.3), 0 8px 30px rgba(0, 0, 0, 0.5);
   transform: translateY(-2px) scale(1.02);
   border-color: #ffffff;
 }
@@ -114,10 +130,10 @@ body {
 }
 
 .btn-secondary:hover {
-  border-color: #ffdd00;
-  color: #ffdd00;
-  background: rgba(255, 221, 0, 0.05);
-  box-shadow: 0 0 30px rgba(255, 221, 0, 0.15);
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.05);
+  box-shadow: 0 0 30px rgba(var(--accent-rgb), 0.15);
   transform: translateY(-2px) scale(1.02);
 }
 
@@ -298,5 +314,139 @@ body::before {
   }
   100% {
     left: 150%;
+  }
+}
+
+@keyframes pixelFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes pixelTwinkle {
+  0%, 100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.pixel-float-alien {
+  animation: pixelFloat 3.8s ease-in-out infinite;
+}
+
+@keyframes pixelJump {
+  0% {
+    transform: translateY(0px);
+  }
+  30% {
+    transform: translateY(-13px);
+  }
+  58% {
+    transform: translateY(2px);
+  }
+  78% {
+    transform: translateY(-5px);
+  }
+  100% {
+    transform: translateY(0px);
+  }
+}
+
+.pixel-jump-alien {
+  animation: pixelJump 440ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pixelDoubleJump {
+  0% {
+    transform: translateY(0px);
+  }
+  20% {
+    transform: translateY(-11px);
+  }
+  42% {
+    transform: translateY(0px);
+  }
+  65% {
+    transform: translateY(-14px);
+  }
+  85% {
+    transform: translateY(1px);
+  }
+  100% {
+    transform: translateY(0px);
+  }
+}
+
+.pixel-double-jump-alien {
+  animation: pixelDoubleJump 660ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pixelWiggle {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-7deg) translateY(-2px);
+  }
+  45% {
+    transform: rotate(7deg) translateY(-3px);
+  }
+  70% {
+    transform: rotate(-4deg) translateY(-1px);
+  }
+  88% {
+    transform: rotate(3deg);
+  }
+}
+
+.pixel-wiggle-alien {
+  transform-origin: center center;
+  animation: pixelWiggle 520ms ease-in-out;
+}
+
+@keyframes pixelParticleBurst {
+  0% {
+    opacity: 1;
+    transform: translate(0px, 0px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--px-tx, 0px), var(--px-ty, -12px));
+  }
+}
+
+.pixel-particle {
+  animation: pixelParticleBurst 520ms steps(5, end) forwards;
+}
+
+@keyframes pixelBubbleIn {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+}
+
+.pixel-bubble-enter {
+  animation: pixelBubbleIn 160ms steps(3, end) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pixel-float-alien,
+  .pixel-scene-anim,
+  .pixel-jump-alien,
+  .pixel-double-jump-alien,
+  .pixel-wiggle-alien,
+  .pixel-particle,
+  .pixel-bubble-enter {
+    animation: none !important;
   }
 }

@@ -89,11 +89,11 @@ export default function Certifications() {
 
   return (
     <section ref={containerRef} id="certifications" className="pt-6 pb-2 sm:pt-8 sm:pb-3 relative z-10">
-      <div className="max-w-[940px] mx-auto px-5 sm:px-8">
+      <div className="max-w-[1080px] mx-auto px-5 sm:px-8">
         
         {/* Section Heading */}
         <div className="flex items-center gap-2.5 mb-2.5 sm:mb-3">
-          <span className="w-0.5 h-3.5 rounded-full bg-[#ffdd00]" />
+          <span className="w-0.5 h-3.5 rounded-full bg-[var(--accent)] transition-colors duration-300" />
           <h2 className="text-[16px] sm:text-[18px] font-bold text-zinc-100 tracking-tight">
             Wall of recognition
           </h2>
@@ -108,7 +108,7 @@ export default function Certifications() {
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true, amount: 0.05 }}
           transition={{ duration: 0.4, ease: [0.25, 1, 0.5, 1] }}
-          className="max-w-[860px] mx-auto will-change-transform transform-gpu"
+          className="max-w-[980px] mx-auto will-change-transform transform-gpu"
         >
           {/* Carousel Viewport / Sliding Track */}
           <div
@@ -191,7 +191,7 @@ export default function Certifications() {
               aria-label="Previous certificate"
               className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-zinc-700/80 bg-zinc-900/90 hover:bg-zinc-800 hover:border-zinc-500 flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-20 disabled:border-zinc-800/60 disabled:bg-zinc-950/60 disabled:hover:translate-y-0 disabled:hover:bg-zinc-950/60 disabled:pointer-events-none shadow-sm cursor-pointer"
             >
-              <ChevronLeft size={18} className="text-[#ffdd00]" />
+              <ChevronLeft size={18} className="text-[var(--accent)] transition-colors duration-300" />
             </button>
 
             {/* Dots */}
@@ -204,8 +204,8 @@ export default function Certifications() {
                   aria-label={`Go to slide ${idx + 1}`}
                   className={`transition-all duration-300 rounded-full cursor-pointer ${
                     idx === currentIndex
-                      ? 'w-5 h-1.5 bg-[#ffdd00]'
-                      : 'w-1.5 h-1.5 bg-zinc-700 hover:bg-[#ffdd00]/60'
+                      ? 'w-5 h-1.5 bg-[var(--accent)]'
+                      : 'w-1.5 h-1.5 bg-zinc-700 hover:bg-[rgba(var(--accent-rgb),0.6)]'
                   }`}
                 />
               ))}
@@ -218,7 +218,7 @@ export default function Certifications() {
               aria-label="Next certificate"
               className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-zinc-700/80 bg-zinc-900/90 hover:bg-zinc-800 hover:border-zinc-500 flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-20 disabled:border-zinc-800/60 disabled:bg-zinc-950/60 disabled:hover:translate-y-0 disabled:hover:bg-zinc-950/60 disabled:pointer-events-none shadow-sm cursor-pointer"
             >
-              <ChevronRight size={18} className="text-[#ffdd00]" />
+              <ChevronRight size={18} className="text-[var(--accent)] transition-colors duration-300" />
             </button>
           </div>
         </motion.div>

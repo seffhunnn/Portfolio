@@ -5,11 +5,11 @@ import { getTechBadge } from '../utils/techIcons'
 export default function Skills() {
   return (
     <section id="skills" className="pt-6 pb-2 sm:pt-8 sm:pb-3 relative z-10">
-      <div className="max-w-[940px] mx-auto px-5 sm:px-8">
+      <div className="max-w-[1080px] mx-auto px-5 sm:px-8">
         
         {/* Section Heading */}
         <div className="flex items-center gap-2.5 mb-2.5 sm:mb-3">
-          <span className="w-0.5 h-3.5 rounded-full bg-[#ffdd00]" />
+          <span className="w-0.5 h-3.5 rounded-full bg-[var(--accent)] transition-colors duration-300" />
           <h2 className="text-[16px] sm:text-[18px] font-bold text-zinc-100 tracking-tight">
             Technologies I work with
           </h2>

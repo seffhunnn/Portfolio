@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { personal } from '../data'
-import { Mail, ArrowUpRight, Copy, Check, Heart } from 'lucide-react'
+import { Mail, ArrowUpRight, Copy, Check, Heart, FileDown } from 'lucide-react'
 
 const GithubIcon = ({ size = 24 }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="#E4E4E7">
@@ -56,11 +56,11 @@ export default function Social() {
 
   return (
     <section id="social" className="pt-8 pb-4 sm:pt-12 sm:pb-6 relative z-10">
-      <div className="max-w-[940px] mx-auto px-5 sm:px-8">
+      <div className="max-w-[1080px] mx-auto px-5 sm:px-8">
         
         {/* Section Heading */}
         <div className="flex items-center gap-2.5 mb-3 sm:mb-3.5">
-          <span className="w-0.5 h-3.5 rounded-full bg-[#ffdd00]" />
+          <span className="w-0.5 h-3.5 rounded-full bg-[var(--accent)] transition-colors duration-300" />
           <h2 className="text-[16px] sm:text-[18px] font-bold text-zinc-100 tracking-tight">
             Connect
           </h2>
@@ -120,7 +120,7 @@ export default function Social() {
           <div className="pt-0.5 flex items-center justify-center gap-3 group">
             <a
               href={`mailto:${personal.email}`}
-              className="text-[22px] sm:text-[28px] md:text-[32px] font-medium tracking-tight text-zinc-100 hover:text-[#ffdd00] transition-colors break-all"
+              className="text-[22px] sm:text-[28px] md:text-[32px] font-medium tracking-tight text-zinc-100 hover:text-[var(--accent)] transition-colors break-all"
               style={{ fontFamily: "'Space Grotesk', sans-serif" }}
             >
               {personal.email}
@@ -144,7 +144,7 @@ export default function Social() {
           </div>
         </motion.div>
 
-        {/* 3. Subtle Sponsor Secondary Action */}
+        {/* 3. Subtle Sponsor & Resume Secondary Actions */}
         <motion.div
           initial={{ opacity: 0, x: -20 }}
           whileInView={{ opacity: 1, x: 0 }}
@@ -152,15 +152,27 @@ export default function Social() {
           transition={{ duration: 0.45, delay: 0.08, ease: [0.25, 1, 0.5, 1] }}
           className="flex flex-col items-center text-center will-change-transform transform-gpu"
         >
-          <a
-            href="https://github.com/sponsors/seffhunnn"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-zinc-950/80 hover:bg-zinc-900 border border-zinc-800/80 hover:border-zinc-700 text-[12px] font-medium text-zinc-300 hover:text-white transition-all duration-200 shadow-sm"
-          >
-            <Heart size={13} className="text-rose-400/90 fill-rose-400/20" />
-            <span>Sponsor</span>
-          </a>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <a
+              href="https://github.com/sponsors/seffhunnn"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-zinc-950/80 hover:bg-zinc-900 border border-zinc-800/80 hover:border-zinc-700 text-[12px] font-medium text-zinc-300 hover:text-white transition-all duration-200 shadow-sm"
+            >
+              <Heart size={13} className="text-rose-400/90 fill-rose-400/20" />
+              <span>Sponsor</span>
+            </a>
+            <a
+              href={personal.resumeUrl}
+              download
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-zinc-950/80 hover:bg-zinc-900 border border-zinc-800/80 hover:border-zinc-700 text-[12px] font-medium text-zinc-300 hover:text-[var(--accent)] transition-all duration-200 shadow-sm"
+            >
+              <FileDown size={13} />
+              <span>Resume</span>
+            </a>
+          </div>
           <p className="text-[11.5px] text-zinc-500 font-sans mt-2 select-none">
             Support the things I build.
           </p>
