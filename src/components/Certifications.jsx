@@ -108,7 +108,7 @@ export default function Certifications() {
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true, amount: 0.05 }}
           transition={{ duration: 0.4, ease: [0.25, 1, 0.5, 1] }}
-          className="max-w-[980px] mx-auto will-change-transform transform-gpu"
+          className="max-w-[1000px] mx-auto will-change-transform transform-gpu"
         >
           {/* Carousel Viewport / Sliding Track */}
           <div

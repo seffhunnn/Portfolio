@@ -239,7 +239,7 @@ export default function Projects() {
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true, amount: 0.05 }}
           transition={{ duration: 0.4, ease: [0.25, 1, 0.5, 1] }}
-          className="max-w-[980px] mx-auto will-change-transform transform-gpu"
+          className="max-w-[1000px] mx-auto will-change-transform transform-gpu"
         >
           {/* Initial 2 Projects */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4.5 sm:gap-5">
