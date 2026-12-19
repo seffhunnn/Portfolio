@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 
 export default function DynamicBackground() {
   const targetOffset = useRef({ x: 0, y: 0 })
@@ -32,8 +32,10 @@ export default function DynamicBackground() {
     let currentY = 0
 
     function loop() {
-      currentX += (targetOffset.current.x - currentX) * 0.04
-      currentY += (targetOffset.current.y - currentY) * 0.04
+      const dx = targetOffset.current.x - currentX
+      const dy = targetOffset.current.y - currentY
+      currentX += dx * 0.04
+      currentY += dy * 0.04
 
       if (layer1Ref.current) {
         layer1Ref.current.style.transform = `translate3d(${currentX}px, ${currentY}px, 0)`
@@ -42,22 +44,45 @@ export default function DynamicBackground() {
         layer2Ref.current.style.transform = `translate3d(${currentX * 0.6}px, ${currentY * 0.6}px, 0)`
       }
 
-      rafId.current = window.requestAnimationFrame(loop)
+      if (Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05) {
+        rafId.current = window.requestAnimationFrame(loop)
+      } else {
+        rafId.current = null
+      }
     }
 
-    window.addEventListener('mousemove', handleMouseMove, { passive: true })
-    rafId.current = window.requestAnimationFrame(loop)
+    function scheduleLoop() {
+      if (rafId.current === null) {
+        rafId.current = window.requestAnimationFrame(loop)
+      }
+    }
+
+    function onPointerMove(e) {
+      handleMouseMove(e)
+      scheduleLoop()
+    }
+
+    window.addEventListener('mousemove', onPointerMove, { passive: true })
 
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove)
-      if (rafId.current) {
+      window.removeEventListener('mousemove', onPointerMove)
+      if (rafId.current !== null) {
         window.cancelAnimationFrame(rafId.current)
       }
     }
   }, [])
 
   return (
-    <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none bg-[#000000]">
+    <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none bg-[#040405]">
+      {/* Layer 0: Cached 44px dashed graph-paper tile */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M44 0H0v44' fill='none' stroke='rgba(255,255,255,0.068)' stroke-width='1' stroke-dasharray='3 4' shape-rendering='crispEdges'/%3E%3C/svg%3E")`,
+          backgroundSize: '44px 44px',
+        }}
+      />
       <style>{`
         @keyframes floatMessyLeft {
           0% {
@@ -261,7 +286,7 @@ export default function DynamicBackground() {
       <div className="absolute inset-0 flex justify-center pointer-events-none overflow-hidden">
         <div
           ref={layer2Ref}
-          className="w-full max-w-[1180px] h-full relative will-change-transform transform-gpu"
+          className="w-full max-w-[1260px] h-full relative will-change-transform transform-gpu"
         >
           {/* Subtle center floating curves */}
           <svg
@@ -304,9 +329,9 @@ export default function DynamicBackground() {
         </div>
       </div>
 
-      {/* Layer 3: Translucent Diffused Center Backdrop (Gives the "noticed, not properly seen" ghostly diffusion) */}
+      {/* Layer 3: Translucent Diffused Center Backdrop */}
       <div className="absolute inset-0 flex justify-center pointer-events-none">
-        <div className="w-full max-w-[1180px] h-full bg-[#000000]/65 relative" />
+        <div className="w-full max-w-[1260px] h-full bg-[#000000]/45 relative" />
       </div>
     </div>
   )

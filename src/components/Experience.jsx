@@ -132,7 +132,7 @@ function ExperienceEntry({ exp, index, isLast }) {
 export default function Experience() {
   return (
     <section id="experience" className="pt-6 pb-2 sm:pt-8 sm:pb-3 relative z-10">
-      <div className="max-w-[1100px] mx-auto px-5 sm:px-8">
+      <div className="max-w-[1180px] mx-auto px-5 sm:px-8">
 
         {/* Section heading */}
         <div className="flex items-center gap-2.5 mb-2.5 sm:mb-3">
