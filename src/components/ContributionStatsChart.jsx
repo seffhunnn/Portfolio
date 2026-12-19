@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, memo } from 'react'
 
-export default function ContributionStatsChart({ dailyData = [], loading = false, error = null }) {
+function ContributionStatsChart({ dailyData = [], loading = false, error = null }) {
   const [hoveredPoint, setHoveredPoint] = useState(null)
 
   if (error && !loading) {
@@ -147,30 +147,61 @@ export default function ContributionStatsChart({ dailyData = [], loading = false
           {/* Smooth Warm Amber Filled Area */}
           {areaPath && (
             <path
+              key={isLoading ? 'area-loading' : 'area-live'}
               d={areaPath}
               fill="url(#amberCurveGradient)"
-              className={isLoading ? "animate-pulse" : ""}
+              className={isLoading ? 'animate-pulse' : 'chart-area-reveal'}
             />
           )}
 
           {/* Smooth Wave Line */}
           {linePath && (
             <path
+              key={isLoading ? 'line-loading' : 'line-live'}
               d={linePath}
+              pathLength="100"
               fill="none"
               stroke="var(--chart-line)"
               strokeWidth="1.6"
               strokeLinecap="round"
               strokeLinejoin="round"
-              filter="url(#amberGlowEffect)"
               style={{ transition: 'stroke 250ms ease' }}
-              className={isLoading ? "animate-pulse" : ""}
+              className={isLoading ? 'animate-pulse' : 'chart-line-draw'}
+            />
+          )}
+
+          {/* Live Telemetry Signal Pulse Traveling Along Curve */}
+          {!isLoading && linePath && (
+            <path
+              d={linePath}
+              pathLength="100"
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              className="chart-signal-pulse pointer-events-none"
+            />
+          )}
+
+          {/* Hovered Vertical Crosshair Guide */}
+          {hoveredPoint && !isLoading && (
+            <line
+              x1={hoveredPoint.x}
+              y1={padTop}
+              x2={hoveredPoint.x}
+              y2={padTop + plotH}
+              stroke="var(--accent)"
+              strokeWidth="0.9"
+              strokeDasharray="2 2"
+              strokeOpacity="0.45"
+              className="pointer-events-none"
             />
           )}
 
           {/* Data Points (Dots) & X-Axis Labels */}
           {points.map((pt, idx) => {
             const isHovered = hoveredPoint?.index === idx
+            const isLatest = !isLoading && idx === points.length - 1
             const showXLabel = idx % xTickInterval === 0 || idx === points.length - 1
 
             return (
@@ -181,7 +212,7 @@ export default function ContributionStatsChart({ dailyData = [], loading = false
                     x={pt.x}
                     y={padTop + plotH + 9.5}
                     textAnchor="middle"
-                    fill="#71717a"
+                    fill={isHovered ? '#e4e4e7' : '#71717a'}
                     fontSize="7.5"
                     style={fontStyle}
                   >
@@ -189,15 +220,52 @@ export default function ContributionStatsChart({ dailyData = [], loading = false
                   </text>
                 )}
 
+                {/* Live Beacon Ring on Latest Day */}
+                {isLatest && (
+                  <circle
+                    cx={pt.x}
+                    cy={pt.y}
+                    r={2.5}
+                    fill="none"
+                    stroke="var(--accent)"
+                    strokeWidth="1.1"
+                    className="chart-beacon-ring pointer-events-none"
+                  />
+                )}
+
+                {/* Hovered Outer Halo */}
+                {isHovered && (
+                  <circle
+                    cx={pt.x}
+                    cy={pt.y}
+                    r={5.5}
+                    fill="var(--accent)"
+                    fillOpacity="0.16"
+                    className="pointer-events-none"
+                  />
+                )}
+
                 {/* Visible Data Dot */}
                 <circle
                   cx={pt.x}
                   cy={pt.y}
-                  r={isHovered ? 3.6 : 2.2}
-                  fill={isHovered ? 'var(--accent)' : 'var(--chart-dot-fill)'}
-                  stroke={isHovered ? 'var(--accent)' : 'var(--chart-line)'}
+                  r={isHovered ? 3.5 : isLatest ? 2.6 : 2.2}
+                  fill={isHovered || isLatest ? 'var(--accent)' : 'var(--chart-dot-fill)'}
+                  stroke={isHovered || isLatest ? 'var(--accent)' : 'var(--chart-line)'}
                   strokeWidth={isHovered ? 1.5 : 1}
-                  style={{ transition: 'all 150ms ease' }}
+                  className={isLoading ? '' : 'chart-dot-reveal'}
+                  style={{
+                    transition: 'r 150ms ease, fill 180ms ease, stroke 180ms ease',
+                    animationDelay: isLoading ? undefined : `${Math.min(idx * 24, 650)}ms`,
+                  }}
+                />
+
+                {/* Generous Hit Target for Smooth Hover */}
+                <circle
+                  cx={pt.x}
+                  cy={pt.y}
+                  r={7}
+                  fill="transparent"
                   onMouseEnter={() => setHoveredPoint(pt)}
                   onMouseLeave={() => setHoveredPoint(null)}
                 />
@@ -227,3 +295,5 @@ export default function ContributionStatsChart({ dailyData = [], loading = false
     </div>
   )
 }
+
+export default memo(ContributionStatsChart)

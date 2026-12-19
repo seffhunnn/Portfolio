@@ -20,7 +20,9 @@ export const personal = {
 }
 
 export const about = {
-  intro: `I am a CS undergrad ’27 who focuses on building minimal and clean software. I also contribute to open-source projects, with an interest in performance, accessibility, stability, and user experience. Alongside this, I have gained practical experience in software testing and machine learning.`,
+  intro: `I am an undergrad in Computer Science. I have hands on experience in software development, testing and open source contribution. I worked as a User Acceptance Tester at Nothing Technology and also contributed in GirlScript Summer of Code(GSSoC) 2026 where I worked along with other developers on real projects.
+
+I am into software development, machine learning, and AI (LLMs). I consider writing clean, efficient code and understanding what's happening behind the scenes. I empathise with users, contribute to open source, and look for better ways of finding solutions.`,
   education: [
     {
       degree: 'B.Tech — Computer Science & Engineering',

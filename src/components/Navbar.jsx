@@ -112,7 +112,7 @@ export default function Navbar() {
   return (
     <>
       <header className="fixed top-3 sm:top-4 left-0 right-0 z-50 px-4 sm:px-6 pointer-events-none select-none">
-        <div className="max-w-[1100px] mx-auto flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] md:items-center gap-3">
+        <div className="max-w-[1180px] mx-auto flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] md:items-center gap-3">
           {/* Desktop Left: Brand/Logo in cursive font with custom tapered hand-drawn yellow underline stroke */}
           <div className="hidden md:flex items-center md:justify-self-start pointer-events-auto">
             <a
@@ -198,7 +198,7 @@ export default function Navbar() {
                   href="#hero"
                   onClick={scrollToTop}
                   aria-label="Scroll to top"
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-full border border-white/[0.1] bg-zinc-950/75 text-zinc-400 hover:text-[var(--accent)] hover:border-[rgba(var(--accent-rgb),0.5)] transition-all duration-200 backdrop-blur-2xl shadow-[0_6px_20px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.1)]"
+                  className="paper-btn inline-flex items-center justify-center w-8 h-8 text-zinc-300 hover:text-[var(--accent)]"
                   style={{ textDecoration: 'none' }}
                 >
                   <ArrowUp size={13} />
@@ -212,7 +212,7 @@ export default function Navbar() {
                 e.preventDefault()
                 handleNavClick('#social')
               }}
-              className="inline-flex items-center justify-center px-4 py-2 rounded-full border border-white/[0.1] bg-zinc-950/75 backdrop-blur-2xl text-[12px] font-medium text-zinc-200 transition-all duration-200 hover:border-[rgba(var(--accent-rgb),0.6)] hover:text-[var(--accent)] hover:-translate-y-[1px] shadow-[0_8px_24px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.1)] whitespace-nowrap"
+              className="paper-btn inline-flex items-center justify-center px-4 py-1.5 text-[12px] font-medium text-zinc-100 hover:text-[var(--accent)] whitespace-nowrap"
               style={{ textDecoration: 'none' }}
             >
               Get in touch
@@ -258,7 +258,7 @@ export default function Navbar() {
                 <button
                   onClick={scrollToTop}
                   aria-label="Scroll to top"
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-full border border-white/[0.1] bg-white/[0.04] text-zinc-400 hover:text-[var(--accent)] transition-colors"
+                  className="paper-btn inline-flex items-center justify-center w-8 h-8 text-zinc-300 hover:text-[var(--accent)]"
                 >
                   <ArrowUp size={14} />
                 </button>
@@ -313,7 +313,7 @@ export default function Navbar() {
                 e.preventDefault()
                 handleNavClick('#social')
               }}
-              className="inline-flex items-center justify-center py-2.5 rounded-full border border-white/[0.12] bg-white/[0.04] text-[13px] font-medium text-zinc-200 hover:text-[var(--accent)] hover:border-[rgba(var(--accent-rgb),0.5)] transition-all duration-200 mt-1"
+              className="paper-btn inline-flex items-center justify-center py-2.5 text-[13px] font-medium text-zinc-100 hover:text-[var(--accent)] mt-1"
               style={{ textDecoration: 'none' }}
             >
               Get in touch

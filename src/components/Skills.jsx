@@ -5,7 +5,7 @@ import { getTechBadge } from '../utils/techIcons'
 export default function Skills() {
   return (
     <section id="skills" className="pt-6 pb-2 sm:pt-8 sm:pb-3 relative z-10">
-      <div className="max-w-[1100px] mx-auto px-5 sm:px-8">
+      <div className="max-w-[1180px] mx-auto px-5 sm:px-8">
         
         {/* Section Heading */}
         <div className="flex items-center gap-2.5 mb-2.5 sm:mb-3">
