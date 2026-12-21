@@ -309,7 +309,6 @@ body {
 }
 
 .exp-card-ambient {
-  will-change: transform, opacity;
   animation: expCardAmbient 10.5s ease-in-out infinite;
 }
 
@@ -879,7 +878,6 @@ body::before {
 }
 
 .name-particle {
-  will-change: transform, opacity;
   animation: nameParticleFloat var(--np-dur, 3.6s) ease-in-out var(--np-delay, 0s) infinite;
 }
 
@@ -938,7 +936,6 @@ body::before {
 }
 
 .exp-card-ambient {
-  will-change: transform, opacity;
   animation: expCardAmbient 10.5s ease-in-out infinite;
 }
 

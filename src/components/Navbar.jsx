@@ -33,7 +33,31 @@ export default function Navbar() {
     const sectionTargets = navLinks.map((link) => ({
       href: link.href,
       el: document.querySelector(link.href),
+      top: 0,
     }))
+
+    const measureTargets = () => {
+      for (const item of sectionTargets) {
+        if (!item.el) item.el = document.querySelector(item.href)
+        if (!item.el) continue
+        let top = 0
+        let cur = item.el
+        while (cur) {
+          top += cur.offsetTop
+          cur = cur.offsetParent
+        }
+        item.top = top
+      }
+    }
+    measureTargets()
+
+    const mainEl = document.querySelector('main')
+    const ro =
+      typeof ResizeObserver !== 'undefined' && mainEl
+        ? new ResizeObserver(measureTargets)
+        : null
+    ro?.observe(mainEl)
+    window.addEventListener('resize', measureTargets, { passive: true })
 
     const updateOnScroll = () => {
       scheduled = false
@@ -55,13 +79,11 @@ export default function Navbar() {
         return
       }
 
-      const threshold = 150
+      const thresholdY = scrollY + 150
       let current = '#hero'
       for (const item of sectionTargets) {
-        const el = item.el || document.querySelector(item.href)
-        if (!el) continue
-        if (!item.el) item.el = el
-        if (el.getBoundingClientRect().top <= threshold) {
+        if (!item.el) continue
+        if (item.top <= thresholdY) {
           current = item.href
         }
       }
@@ -81,6 +103,8 @@ export default function Navbar() {
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => {
       window.removeEventListener('scroll', handleScroll)
+      window.removeEventListener('resize', measureTargets)
+      ro?.disconnect()
       if (clickTimerRef.current) clearTimeout(clickTimerRef.current)
     }
   }, [])

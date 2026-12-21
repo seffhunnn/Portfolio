@@ -90,8 +90,11 @@ export default function useSectionScrollFlow() {
       }
     }
 
-    const applyFlow = (scrollY) => {
+    let lastAppliedSy = -1
+    const applyFlow = (scrollY, force = false) => {
       const sy = typeof scrollY === 'number' ? scrollY : window.scrollY
+      if (!force && Math.abs(sy - lastAppliedSy) < 0.25) return
+      lastAppliedSy = sy
       const maxScroll = Math.max(1, docHeight - vh)
       const bottomBlend = clamp((sy - (maxScroll - 160)) / 160, 0, 1)
 
@@ -172,7 +175,7 @@ export default function useSectionScrollFlow() {
 
     const onResize = () => {
       measure()
-      applyFlow(window.scrollY)
+      applyFlow(window.scrollY, true)
     }
     window.addEventListener('resize', onResize, { passive: true })
 
@@ -181,7 +184,7 @@ export default function useSectionScrollFlow() {
       typeof ResizeObserver !== 'undefined' && mainEl
         ? new ResizeObserver(() => {
             measure()
-            applyFlow(window.scrollY)
+            applyFlow(window.scrollY, true)
           })
         : null
     ro?.observe(mainEl)
@@ -192,6 +195,7 @@ export default function useSectionScrollFlow() {
         for (const item of items) {
           item.flowEl.style.transform = ''
           item.flowEl.style.opacity = ''
+          item.flowEl.style.willChange = ''
         }
       }
     }

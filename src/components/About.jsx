@@ -1,4 +1,4 @@
-import { useState, useEffect, memo } from 'react'
+import { useState, useEffect, useRef, memo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { User, Sparkles, GraduationCap, ArrowUpRight } from 'lucide-react'
 import { about, personal } from '../data'
@@ -26,13 +26,13 @@ const INTRO_PARAGRAPHS = (about.intro || '').split('\n\n').filter(Boolean)
 const MASK_GRADIENT =
   'linear-gradient(90deg, #000 0%, #000 44%, rgba(0,0,0,0.4) 50%, transparent 56%)'
 
-const AboutNarrativeCard = memo(function AboutNarrativeCard({ reducedMotion }) {
+const AboutNarrativeCard = memo(function AboutNarrativeCard({ reducedMotion, isInView }) {
   const [activeCard, setActiveCard] = useState('description')
   const [switchDuration, setSwitchDuration] = useState(AUTO_SWITCH_MS)
   const [cycleId, setCycleId] = useState(0)
 
   useEffect(() => {
-    if (reducedMotion) return undefined
+    if (reducedMotion || !isInView) return undefined
     const timer = setTimeout(() => {
       setSwitchDuration(AUTO_SWITCH_MS)
       setActiveCard((prev) => {
@@ -42,7 +42,7 @@ const AboutNarrativeCard = memo(function AboutNarrativeCard({ reducedMotion }) {
       setCycleId((prev) => prev + 1)
     }, switchDuration)
     return () => clearTimeout(timer)
-  }, [activeCard, switchDuration, cycleId, reducedMotion])
+  }, [activeCard, switchDuration, cycleId, reducedMotion, isInView])
 
   const handleManualSelect = (target) => {
     setActiveCard(target)
@@ -87,12 +87,10 @@ const AboutNarrativeCard = memo(function AboutNarrativeCard({ reducedMotion }) {
           {/* Subtle micro-dot surface texture inside the card */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-[0.14]"
+            className="pointer-events-none absolute inset-0 opacity-[0.10]"
             style={{
               backgroundImage: 'radial-gradient(rgba(255,255,255,0.22) 1px, transparent 1px)',
               backgroundSize: '18px 18px',
-              maskImage: 'radial-gradient(ellipse at top right, black 20%, transparent 78%)',
-              WebkitMaskImage: 'radial-gradient(ellipse at top right, black 20%, transparent 78%)',
             }}
           />
 
@@ -330,17 +328,17 @@ const AboutNarrativeCard = memo(function AboutNarrativeCard({ reducedMotion }) {
   )
 })
 
-const AboutEducationCard = memo(function AboutEducationCard({ reducedMotion }) {
+const AboutEducationCard = memo(function AboutEducationCard({ reducedMotion, isInView }) {
   const [activeEdu, setActiveEdu] = useState(0)
   const [eduPaused, setEduPaused] = useState(false)
 
   useEffect(() => {
-    if (reducedMotion || eduPaused || !about.education?.length) return undefined
+    if (reducedMotion || eduPaused || !isInView || !about.education?.length) return undefined
     const eduTimer = setInterval(() => {
       setActiveEdu((prev) => (prev + 1) % about.education.length)
     }, 4200)
     return () => clearInterval(eduTimer)
-  }, [reducedMotion, eduPaused])
+  }, [reducedMotion, eduPaused, isInView])
 
   return (
         <motion.div
@@ -498,6 +496,8 @@ const AboutEducationCard = memo(function AboutEducationCard({ reducedMotion }) {
 
 export default function About() {
   const [reducedMotion, setReducedMotion] = useState(false)
+  const [isInView, setIsInView] = useState(true)
+  const sectionRef = useRef(null)
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined
@@ -508,8 +508,21 @@ export default function About() {
     return () => media.removeEventListener('change', sync)
   }, [])
 
+  useEffect(() => {
+    const el = sectionRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]) setIsInView(entries[0].isIntersecting)
+      },
+      { rootMargin: '120px 0px', threshold: 0 }
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
   return (
-    <section id="about" className="pt-6 pb-2 sm:pt-8 sm:pb-3 relative z-10" style={{ contain: 'layout style' }}>
+    <section ref={sectionRef} id="about" className="pt-6 pb-2 sm:pt-8 sm:pb-3 relative z-10" style={{ contain: 'layout style' }}>
       <div className="max-w-[1180px] mx-auto px-5 sm:px-8">
 
         {/* Section Heading */}
@@ -525,8 +538,8 @@ export default function About() {
 
         {/* Side-by-Side Layout: Left (Description <-> What I Care About) | Right (Education) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          <AboutNarrativeCard reducedMotion={reducedMotion} />
-          <AboutEducationCard reducedMotion={reducedMotion} />
+          <AboutNarrativeCard reducedMotion={reducedMotion} isInView={isInView} />
+          <AboutEducationCard reducedMotion={reducedMotion} isInView={isInView} />
         </div>
 
         {/* Centered Short Section Differentiating Divider */}
