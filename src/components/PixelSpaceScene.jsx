@@ -1196,14 +1196,23 @@ export default function PixelSpaceScene() {
     let isInView = true
     let pausedAt = 0
 
+    let lastHitboxW = 0
+    let lastHitboxH = 0
+
     const updateDomOverlays = (alienX, alienY) => {
       const alienW = 11 * s.px
       const alienH = 8 * s.px
 
       if (hitboxRef.current) {
         const pad = 10
-        hitboxRef.current.style.width = `${alienW + pad * 2}px`
-        hitboxRef.current.style.height = `${alienH + pad * 2}px`
+        const hw = alienW + pad * 2
+        const hh = alienH + pad * 2
+        if (hw !== lastHitboxW || hh !== lastHitboxH) {
+          lastHitboxW = hw
+          lastHitboxH = hh
+          hitboxRef.current.style.width = `${hw}px`
+          hitboxRef.current.style.height = `${hh}px`
+        }
         hitboxRef.current.style.transform = `translate3d(${Math.round(alienX - pad)}px, ${Math.round(alienY - pad)}px, 0)`
       }
 

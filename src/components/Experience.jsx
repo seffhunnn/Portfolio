@@ -90,12 +90,10 @@ function ExperienceCard({ exp, index, isSelected, onOpen, isInView, className = 
         {/* Subtle micro-dot surface texture so the card feels tactile instead of flat */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.15]"
+          className="pointer-events-none absolute inset-0 opacity-[0.11]"
           style={{
             backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.24) 1px, transparent 1px)',
             backgroundSize: '16px 16px',
-            maskImage: 'radial-gradient(ellipse at center, black 30%, transparent 88%)',
-            WebkitMaskImage: 'radial-gradient(ellipse at center, black 30%, transparent 88%)',
           }}
         />
 
