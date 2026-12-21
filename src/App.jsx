@@ -1,4 +1,5 @@
 import useSmoothScroll from './hooks/useSmoothScroll'
+import useSectionScrollFlow from './hooks/useSectionScrollFlow'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
 import About from './components/About'
@@ -13,6 +14,7 @@ import DynamicBackground from './components/DynamicBackground'
 
 export default function App() {
   useSmoothScroll()
+  useSectionScrollFlow()
   return (
     <div className="relative min-h-screen text-white bg-black select-none">
       

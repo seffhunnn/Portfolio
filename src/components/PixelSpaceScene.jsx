@@ -1193,6 +1193,8 @@ export default function PixelSpaceScene() {
 
     let rafId = 0
     let lastTime = performance.now()
+    let isInView = true
+    let pausedAt = 0
 
     const updateDomOverlays = (alienX, alienY) => {
       const alienW = 11 * s.px
@@ -3088,14 +3090,74 @@ export default function PixelSpaceScene() {
       ctx.globalAlpha = 1
 
       updateDomOverlays(drawX, drawY)
-      rafId = window.requestAnimationFrame(frame)
+      if (isInView && !document.hidden) {
+        rafId = window.requestAnimationFrame(frame)
+      } else {
+        rafId = 0
+      }
     }
+
+    const pauseLoop = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId)
+        rafId = 0
+        pausedAt = performance.now()
+      }
+    }
+
+    const startLoop = () => {
+      if (rafId === 0 && isInView && !document.hidden) {
+        const now = performance.now()
+        if (pausedAt > 0) {
+          const delta = now - pausedAt
+          if (s.modeUntil) s.modeUntil += delta
+          if (s.nextEventAt) s.nextEventAt += delta
+          if (s.nextShootingStarAt) s.nextShootingStarAt += delta
+          if (s.nextBgMeteorAt) s.nextBgMeteorAt += delta
+          if (s.nextCatSpawnAt) s.nextCatSpawnAt += delta
+          if (s.nextQuirkAt) s.nextQuirkAt += delta
+          if (s.nextPromoAt) s.nextPromoAt += delta
+          pausedAt = 0
+        }
+        lastTime = now
+        rafId = window.requestAnimationFrame(frame)
+      }
+    }
+
+    let io = null
+    if (typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0]
+          if (!entry) return
+          isInView = entry.isIntersecting
+          if (isInView) {
+            startLoop()
+          } else {
+            pauseLoop()
+          }
+        },
+        { rootMargin: '120px 0px', threshold: 0 }
+      )
+      io.observe(container)
+    }
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        startLoop()
+      } else {
+        pauseLoop()
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
 
     rafId = window.requestAnimationFrame(frame)
 
     return () => {
-      window.cancelAnimationFrame(rafId)
+      if (rafId !== 0) window.cancelAnimationFrame(rafId)
       window.clearTimeout(initTimer)
+      io?.disconnect()
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
       ro?.disconnect()
       attrObserver.disconnect()
       mediaQuery.removeEventListener?.('change', handleMotionPref)

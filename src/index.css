@@ -29,7 +29,6 @@
 html {
   background-color: #000000;
   position: relative;
-  scroll-behavior: smooth;
 }
 
 body {
@@ -292,6 +291,41 @@ body {
 .edu-track-pulse {
   will-change: transform, opacity;
   animation: eduTrackPulse 5.6s ease-in-out infinite;
+}
+
+@keyframes expCardAmbient {
+  0% {
+    transform: translate3d(-14px, -6px, 0) scale3d(0.96, 0.96, 1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(16px, 8px, 0) scale3d(1.06, 1.06, 1);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(-14px, -6px, 0) scale3d(0.96, 0.96, 1);
+    opacity: 0.45;
+  }
+}
+
+.exp-card-ambient {
+  will-change: transform, opacity;
+  animation: expCardAmbient 10.5s ease-in-out infinite;
+}
+
+/* Unified Scroll-Reveal for section headings & staggered blocks */
+[data-scroll-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 360ms ease-out;
+  transition-delay: var(--sr-delay, 0ms);
+}
+
+[data-scroll-reveal='visible'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -771,7 +805,6 @@ body::before {
 .heatmap-cell-live {
   position: relative;
   contain: layout style paint;
-  will-change: transform, opacity;
   animation: heatmapCellReveal 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--hm-reveal-delay, 0s) backwards,
              heatmapWavePulse 4.8s ease-in-out var(--hm-wave-delay, 0.5s) infinite;
 }
@@ -786,13 +819,11 @@ body::before {
     inset 0 0 3px rgba(var(--accent-rgb), 0.18),
     0 0 2.5px rgba(var(--accent-rgb), 0.24);
   opacity: 0;
-  will-change: opacity;
   animation: heatmapGlowOpacity 4.8s ease-in-out var(--hm-wave-delay, 0.5s) infinite;
 }
 
 .heatmap-cell-idle {
   contain: layout style paint;
-  will-change: transform, opacity;
   animation: heatmapCellReveal 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--hm-reveal-delay, 0s) backwards,
              heatmapIdleWave 4.8s ease-in-out var(--hm-wave-delay, 0.5s) infinite;
 }
@@ -891,6 +922,41 @@ body::before {
   animation: nameBadgePulse 2.8s ease-in-out infinite;
 }
 
+@keyframes expCardAmbient {
+  0% {
+    transform: translate3d(-14px, -6px, 0) scale3d(0.96, 0.96, 1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(16px, 8px, 0) scale3d(1.06, 1.06, 1);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(-14px, -6px, 0) scale3d(0.96, 0.96, 1);
+    opacity: 0.45;
+  }
+}
+
+.exp-card-ambient {
+  will-change: transform, opacity;
+  animation: expCardAmbient 10.5s ease-in-out infinite;
+}
+
+/* Unified Scroll-Reveal for section headings & staggered blocks */
+[data-scroll-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 360ms ease-out;
+  transition-delay: var(--sr-delay, 0ms);
+}
+
+[data-scroll-reveal='visible'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pixel-float-alien,
   .pixel-scene-anim,
@@ -913,7 +979,13 @@ body::before {
   .name-orb-b,
   .name-particle,
   .name-capsule-sheen,
-  .name-badge-pulse {
+  .name-badge-pulse,
+  .exp-card-ambient {
     animation: none !important;
+  }
+  [data-scroll-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }

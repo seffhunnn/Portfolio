@@ -513,7 +513,7 @@ export default function About() {
       <div className="max-w-[1180px] mx-auto px-5 sm:px-8">
 
         {/* Section Heading */}
-        <div className="flex items-center gap-2.5 mb-2.5 sm:mb-3">
+        <div data-scroll-reveal="" className="flex items-center gap-2.5 mb-2.5 sm:mb-3">
           <span className="w-0.5 h-3.5 rounded-full bg-[var(--accent)] transition-colors duration-300" />
           <h2 className="text-[16px] sm:text-[18px] font-bold text-zinc-100 tracking-tight">
             Who Am I ?
@@ -521,7 +521,7 @@ export default function About() {
         </div>
 
         {/* Top Divider */}
-        <div className="h-px w-full bg-zinc-800/60 mb-5 sm:mb-6" />
+        <div data-scroll-reveal="" style={{ '--sr-delay': '40ms' }} className="h-px w-full bg-zinc-800/60 mb-5 sm:mb-6" />
 
         {/* Side-by-Side Layout: Left (Description <-> What I Care About) | Right (Education) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
