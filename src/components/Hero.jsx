@@ -1,4 +1,4 @@
-import { useState, useEffect, memo } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, memo } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { Heart, FileDown, ArrowDown, Check } from 'lucide-react'
@@ -100,23 +100,423 @@ const FALLBACK_MONTH_LABELS = [
 ]
 
 const SQUARE_COLORS = {
-  0: 'bg-[#111111] border border-[#1a1a1a]',
-  1: 'bg-[var(--heatmap-l1)] border border-[var(--heatmap-b1)]',
-  2: 'bg-[var(--heatmap-l2)] border border-[var(--heatmap-b2)]',
-  3: 'bg-[var(--heatmap-l3)] border border-[var(--heatmap-b3)]',
-  4: 'bg-[var(--heatmap-l4)] border border-[var(--heatmap-b4)]',
+  0: { fill: '#111111', border: '#1a1a1a' },
 }
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  if (typeof ctx.roundRect === 'function') {
+    ctx.beginPath()
+    ctx.roundRect(x, y, w, h, r)
+    return
+  }
+  const rad = Math.min(r, w / 2, h / 2)
+  ctx.beginPath()
+  ctx.moveTo(x + rad, y)
+  ctx.lineTo(x + w - rad, y)
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad)
+  ctx.lineTo(x + w, y + h - rad)
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h)
+  ctx.lineTo(x + rad, y + h)
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad)
+  ctx.lineTo(x, y + rad)
+  ctx.quadraticCurveTo(x, y, x + rad, y)
+  ctx.closePath()
+}
+
+function smoothstep(u) {
+  return u * u * (3 - 2 * u)
+}
+
+function easeOutCubic(u) {
+  const inv = 1 - u
+  return 1 - inv * inv * inv
+}
+
+const HeatmapGridCanvas = memo(function HeatmapGridCanvas({
+  grid,
+  days,
+  contribLoading,
+  contribError,
+  onTooltipChange,
+}) {
+  const wrapperRef = useRef(null)
+  const canvasRef = useRef(null)
+  const revealStartRef = useRef(null)
+  const hoveredRef = useRef(null) // { cIdx, rIdx }
+  const hoverAnimRef = useRef({ key: '', scale: 1, lastNow: 0 })
+  const layoutRef = useRef({ cols: 26, rows: 7, cellSize: 14, gap: 3.5, width: 0, height: 0, dpr: 1, bleed: 6 })
+  const gridRef = useRef(grid)
+  const daysRef = useRef(days)
+  const loadingRef = useRef(contribLoading)
+
+  useEffect(() => {
+    gridRef.current = grid
+    daysRef.current = days
+    loadingRef.current = contribLoading
+    if (!contribLoading && revealStartRef.current === null) {
+      revealStartRef.current = performance.now()
+    } else if (contribLoading) {
+      revealStartRef.current = null
+    }
+  }, [grid, days, contribLoading])
+
+  useLayoutEffect(() => {
+    const wrapper = wrapperRef.current
+    const canvas = canvasRef.current
+    if (!wrapper || !canvas) return undefined
+
+    const syncMetrics = () => {
+      const cols = Math.max(1, gridRef.current?.length || 26)
+      const rows = 7
+      const gap = 3.5
+      const w = Math.max(120, wrapper.clientWidth)
+      const cellSize = (w - (cols - 1) * gap) / cols
+      const h = rows * cellSize + (rows - 1) * gap
+      wrapper.style.height = `${h}px`
+
+      const bleed = 6
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      canvas.width = Math.round((w + bleed * 2) * dpr)
+      canvas.height = Math.round((h + bleed * 2) * dpr)
+      layoutRef.current = { cols, rows, cellSize, gap, width: w, height: h, dpr, bleed }
+    }
+
+    syncMetrics()
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncMetrics) : null
+    ro?.observe(wrapper)
+    return () => ro?.disconnect()
+  }, [grid.length])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const wrapper = wrapperRef.current
+    const canvas = canvasRef.current
+    if (!wrapper || !canvas) return undefined
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return undefined
+
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let reducedMotion = mediaQuery.matches
+
+    const colors = {
+      fills: [SQUARE_COLORS[0].fill, '#3d2800', '#7a5200', '#c28000', '#ffdd00'],
+      borders: [SQUARE_COLORS[0].border, 'rgba(0,0,0,0.2)', 'rgba(0,0,0,0.15)', 'rgba(0,0,0,0.15)', 'rgba(0,0,0,0.15)'],
+      accentRgb: '255, 221, 0',
+    }
+
+    const readThemeColors = () => {
+      const cs = getComputedStyle(document.documentElement)
+      colors.fills[1] = cs.getPropertyValue('--heatmap-l1').trim() || '#3d2800'
+      colors.fills[2] = cs.getPropertyValue('--heatmap-l2').trim() || '#7a5200'
+      colors.fills[3] = cs.getPropertyValue('--heatmap-l3').trim() || '#c28000'
+      colors.fills[4] = cs.getPropertyValue('--heatmap-l4').trim() || '#ffdd00'
+      colors.borders[1] = cs.getPropertyValue('--heatmap-b1').trim() || 'rgba(0,0,0,0.2)'
+      colors.borders[2] = cs.getPropertyValue('--heatmap-b2').trim() || 'rgba(0,0,0,0.15)'
+      colors.borders[3] = cs.getPropertyValue('--heatmap-b3').trim() || 'rgba(0,0,0,0.15)'
+      colors.borders[4] = cs.getPropertyValue('--heatmap-b4').trim() || 'rgba(0,0,0,0.15)'
+      colors.accentRgb = cs.getPropertyValue('--accent-rgb').trim() || '255, 221, 0'
+    }
+    readThemeColors()
+
+    const attrObserver = new MutationObserver(readThemeColors)
+    attrObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] })
+    window.addEventListener('portfolio:palette-selected', readThemeColors)
+
+    let rafId = 0
+    let isInView = true
+    const loadEpoch = performance.now()
+
+    const drawCell = (cIdx, rIdx, level, now, isHoveredCell, hoverScale) => {
+      const { cellSize, gap, bleed } = layoutRef.current
+      const baseX = bleed + cIdx * (cellSize + gap)
+      const baseY = bleed + rIdx * (cellSize + gap)
+      const cx = baseX + cellSize / 2
+      const cy = baseY + cellSize / 2
+      const radius = 3.5
+
+      if (loadingRef.current) {
+        const delay = (cIdx % 6) * 120 + (rIdx % 4) * 80
+        const t = ((now - loadEpoch - delay) % 2000) / 2000
+        const pulse = 0.35 + 0.35 * (0.5 + 0.5 * Math.cos(t * Math.PI * 2))
+        ctx.globalAlpha = reducedMotion ? 0.55 : pulse
+        ctx.fillStyle = colors.fills[1]
+        roundRectPath(ctx, baseX, baseY, cellSize, cellSize, radius)
+        ctx.fill()
+        return
+      }
+
+      let alpha = 1
+      let scale = 1
+      let glowAlpha = 0
+
+      if (!reducedMotion) {
+        const revealStart = revealStartRef.current ?? now
+        const elapsed = Math.max(0, now - revealStart)
+        const revealDelay = cIdx * 16 + rIdx * 12
+
+        if (elapsed < revealDelay) {
+          return
+        }
+
+        let revScale = 1
+        let revAlpha = 1
+        const revProgress = elapsed - revealDelay
+        if (revProgress < 360) {
+          const e = easeOutCubic(revProgress / 360)
+          revScale = 0.55 + 0.45 * e
+          revAlpha = e
+        }
+
+        const waveDelay = cIdx * 110 + rIdx * 35 + 450
+        let waveScale = 1
+        let waveAlpha = level > 0 ? 0.84 : 0.85
+
+        if (elapsed >= waveDelay) {
+          const wt = ((elapsed - waveDelay) % 4800) / 4800
+          if (level > 0) {
+            let p = 0
+            if (wt < 0.12) {
+              p = smoothstep(wt / 0.12)
+            } else if (wt < 0.28) {
+              p = 1 - smoothstep((wt - 0.12) / 0.16)
+            }
+            waveScale = 1 + 0.06 * p
+            waveAlpha = 0.84 + 0.16 * p
+            glowAlpha = p
+          } else {
+            let p = 0
+            if (wt < 0.12) {
+              p = smoothstep(wt / 0.12)
+            } else if (wt < 0.26) {
+              p = 1 - smoothstep((wt - 0.12) / 0.14)
+            }
+            waveScale = 1 - 0.07 * p
+            waveAlpha = 0.85 + 0.15 * p
+          }
+        }
+
+        alpha = revAlpha * waveAlpha
+        scale = revScale * waveScale
+      }
+
+      if (isHoveredCell) {
+        scale *= hoverScale
+        alpha = 1
+      }
+
+      const drawSize = cellSize * scale
+      const dx = cx - drawSize / 2
+      const dy = cy - drawSize / 2
+      const r = radius * (drawSize / cellSize)
+
+      ctx.globalAlpha = alpha
+      ctx.fillStyle = colors.fills[level] || colors.fills[0]
+      roundRectPath(ctx, dx, dy, drawSize, drawSize, r)
+      ctx.fill()
+
+      ctx.strokeStyle = colors.borders[level] || colors.borders[0]
+      ctx.lineWidth = 1
+      ctx.stroke()
+
+      // Keep the wave glow strictly inside the block so cells stay crisp and separated
+      if (glowAlpha > 0.01 && level > 0) {
+        ctx.globalAlpha = alpha * glowAlpha * 0.14
+        ctx.fillStyle = `rgb(${colors.accentRgb})`
+        roundRectPath(ctx, dx + 0.5, dy + 0.5, Math.max(1, drawSize - 1), Math.max(1, drawSize - 1), Math.max(1, r - 0.3))
+        ctx.fill()
+
+        ctx.globalAlpha = alpha * glowAlpha * 0.22
+        ctx.strokeStyle = `rgb(${colors.accentRgb})`
+        ctx.lineWidth = 1.2
+        roundRectPath(ctx, dx + 0.9, dy + 0.9, Math.max(1, drawSize - 1.8), Math.max(1, drawSize - 1.8), Math.max(1, r - 0.6))
+        ctx.stroke()
+      }
+    }
+
+    const renderFrame = (now) => {
+      const { dpr, width, height, bleed } = layoutRef.current
+      if (width > 0 && height > 0) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+        ctx.clearRect(0, 0, width + bleed * 2, height + bleed * 2)
+
+        const curGrid = gridRef.current || []
+        const hov = hoveredRef.current
+        const hovKey = hov ? `${hov.cIdx}:${hov.rIdx}` : ''
+        if (hoverAnimRef.current.key !== hovKey) {
+          hoverAnimRef.current.key = hovKey
+          hoverAnimRef.current.scale = hov ? 1.05 : 1
+          hoverAnimRef.current.lastNow = now
+        } else if (hov && hoverAnimRef.current.scale < 1.3) {
+          const dt = Math.max(0, now - hoverAnimRef.current.lastNow)
+          hoverAnimRef.current.lastNow = now
+          hoverAnimRef.current.scale = Math.min(1.3, hoverAnimRef.current.scale + (dt / 150) * 0.25)
+        }
+
+        for (let c = 0; c < curGrid.length; c++) {
+          const col = curGrid[c]
+          for (let r = 0; r < col.length; r++) {
+            if (hov && hov.cIdx === c && hov.rIdx === r) continue
+            drawCell(c, r, col[r], now, false, 1)
+          }
+        }
+
+        if (hov && curGrid[hov.cIdx] && curGrid[hov.cIdx][hov.rIdx] !== undefined) {
+          drawCell(hov.cIdx, hov.rIdx, curGrid[hov.cIdx][hov.rIdx], now, true, hoverAnimRef.current.scale)
+        }
+        ctx.globalAlpha = 1
+      }
+
+      if (!reducedMotion && isInView && !document.hidden) {
+        rafId = window.requestAnimationFrame(renderFrame)
+      } else {
+        rafId = 0
+      }
+    }
+
+    const startLoop = () => {
+      if (reducedMotion) {
+        renderFrame(performance.now())
+        return
+      }
+      if (rafId === 0 && isInView && !document.hidden) {
+        rafId = window.requestAnimationFrame(renderFrame)
+      }
+    }
+
+    const pauseLoop = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId)
+        rafId = 0
+      }
+    }
+
+    const onMotionChange = () => {
+      reducedMotion = mediaQuery.matches
+      if (reducedMotion) {
+        pauseLoop()
+        renderFrame(performance.now())
+      } else {
+        startLoop()
+      }
+    }
+    mediaQuery.addEventListener?.('change', onMotionChange)
+
+    let io = null
+    if (typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0]
+          if (!entry) return
+          isInView = entry.isIntersecting
+          if (isInView) startLoop()
+          else pauseLoop()
+        },
+        { rootMargin: '80px 0px', threshold: 0 }
+      )
+      io.observe(wrapper)
+    }
+
+    const onVisibility = () => {
+      if (!document.hidden) startLoop()
+      else pauseLoop()
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+
+    startLoop()
+
+    return () => {
+      pauseLoop()
+      io?.disconnect()
+      attrObserver.disconnect()
+      mediaQuery.removeEventListener?.('change', onMotionChange)
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('portfolio:palette-selected', readThemeColors)
+    }
+  }, [])
+
+  const handlePointerMove = useCallback(
+    (e) => {
+      if (contribError || contribLoading) return
+      const wrapper = wrapperRef.current
+      if (!wrapper) return
+      const rect = wrapper.getBoundingClientRect()
+      const { cols, rows, cellSize, gap } = layoutRef.current
+      const step = cellSize + gap
+      const lx = e.clientX - rect.left
+      const ly = e.clientY - rect.top
+      const cIdx = Math.floor(lx / step)
+      const rIdx = Math.floor(ly / step)
+      const inCol = cIdx >= 0 && cIdx < cols && lx - cIdx * step <= cellSize
+      const inRow = rIdx >= 0 && rIdx < rows && ly - rIdx * step <= cellSize
+
+      if (!inCol || !inRow) {
+        if (hoveredRef.current) {
+          hoveredRef.current = null
+          wrapper.style.cursor = 'default'
+          onTooltipChange({ visible: false, date: '', count: 0, vx: 0, vy: 0 })
+        }
+        return
+      }
+
+      const prev = hoveredRef.current
+      if (prev && prev.cIdx === cIdx && prev.rIdx === rIdx) return
+
+      hoveredRef.current = { cIdx, rIdx }
+      wrapper.style.cursor = 'pointer'
+      const dayData = daysRef.current[cIdx]?.[rIdx]
+      onTooltipChange({
+        visible: true,
+        date: dayData?.date || '',
+        count: dayData?.count || 0,
+        vx: rect.left + cIdx * step + cellSize / 2,
+        vy: rect.top + rIdx * step,
+      })
+    },
+    [contribError, contribLoading, onTooltipChange]
+  )
+
+  const handlePointerLeave = useCallback(() => {
+    if (hoveredRef.current) {
+      hoveredRef.current = null
+      if (wrapperRef.current) wrapperRef.current.style.cursor = 'default'
+      onTooltipChange({ visible: false, date: '', count: 0, vx: 0, vy: 0 })
+    }
+  }, [onTooltipChange])
+
+  return (
+    <div
+      ref={wrapperRef}
+      onMouseMove={handlePointerMove}
+      onMouseLeave={handlePointerLeave}
+      className="relative w-full overflow-visible"
+    >
+      <canvas
+        ref={canvasRef}
+        aria-label="GitHub 6-month contribution heatmap"
+        className="pointer-events-none absolute"
+        style={{
+          left: '-6px',
+          top: '-6px',
+          width: 'calc(100% + 12px)',
+          height: 'calc(100% + 12px)',
+        }}
+      />
+    </div>
+  )
+})
 
 const HeatmapPanel = memo(function HeatmapPanel({
   grid,
   days,
   monthLabels,
-  isDataReady,
   contribLoading,
   contribError,
   sixMonthContributions,
 }) {
   const [tooltip, setTooltip] = useState({ visible: false, date: '', count: 0, vx: 0, vy: 0 })
+  const handleTooltipChange = useCallback((next) => {
+    setTooltip(next)
+  }, [])
 
   return (
     <motion.div
@@ -124,7 +524,7 @@ const HeatmapPanel = memo(function HeatmapPanel({
       whileInView={{ opacity: 1, x: 0 }}
       viewport={{ once: true, amount: 0.12 }}
       transition={{ duration: 0.45, delay: 0.05, ease: [0.25, 1, 0.5, 1] }}
-      className="flex flex-col gap-3 font-mono w-full will-change-transform transform-gpu"
+      className="flex flex-col gap-3 font-mono w-full transform-gpu"
     >
       {/* Header info row */}
       <div className="flex items-center justify-between text-[11.5px] text-zinc-450">
@@ -161,64 +561,20 @@ const HeatmapPanel = memo(function HeatmapPanel({
             ))}
           </div>
 
-          {/* Day boxes grid — smooth motion transition from loading to loaded */}
+          {/* Day boxes grid — single DPR-scaled canvas preserving exact timing, colors, waves, glow & hover tooltip */}
           <motion.div
-            key={isDataReady ? 'grid-loaded' : 'grid-loading'}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.45, ease: 'easeOut' }}
-            className="w-full grid"
-            style={{ gridTemplateColumns: `repeat(${grid.length}, 1fr)`, gap: '3.5px', alignItems: 'start' }}
-            onMouseLeave={() => setTooltip(t => ({ ...t, visible: false }))}
+            className="w-full"
           >
-            {grid.map((col, cIdx) => (
-              <div key={cIdx} className="flex flex-col" style={{ gap: '3.5px' }}>
-                {col.map((level, rIdx) => {
-                  const dayData = days[cIdx]?.[rIdx]
-                  const isGridLoading = contribLoading
-                  const revealDelay = `${(cIdx * 0.016 + rIdx * 0.012).toFixed(3)}s`
-                  const waveDelay = `${(cIdx * 0.11 + rIdx * 0.035 + 0.45).toFixed(3)}s`
-
-                  const cellMotionClass = isGridLoading
-                    ? 'bg-[var(--heatmap-l1)] opacity-70 animate-pulse'
-                    : level > 0
-                      ? `${SQUARE_COLORS[level]} heatmap-cell-live`
-                      : `${SQUARE_COLORS[level]} heatmap-cell-idle`
-
-                  return (
-                    <div
-                      key={rIdx}
-                      className="relative w-full aspect-square cursor-pointer transition-transform duration-150 hover:scale-[1.3] hover:z-20"
-                      onMouseEnter={e => {
-                        if (contribError || isGridLoading) return
-                        const rect = e.currentTarget.getBoundingClientRect()
-                        setTooltip({
-                          visible: true,
-                          date: dayData?.date || '',
-                          count: dayData?.count || 0,
-                          vx: rect.left + rect.width / 2,
-                          vy: rect.top,
-                        })
-                      }}
-                      onMouseLeave={() => setTooltip(t => ({ ...t, visible: false }))}
-                    >
-                      <div
-                        className={`w-full h-full rounded-[3.5px] ${cellMotionClass}`}
-                        style={{
-                          transition: 'background-color 250ms ease, border-color 250ms ease',
-                          ...(isGridLoading
-                            ? { animationDelay: `${((cIdx % 6) * 0.12 + (rIdx % 4) * 0.08).toFixed(2)}s` }
-                            : {
-                                '--hm-reveal-delay': revealDelay,
-                                '--hm-wave-delay': waveDelay,
-                              }),
-                        }}
-                      />
-                    </div>
-                  )
-                })}
-              </div>
-            ))}
+            <HeatmapGridCanvas
+              grid={grid}
+              days={days}
+              contribLoading={contribLoading}
+              contribError={contribError}
+              onTooltipChange={handleTooltipChange}
+            />
           </motion.div>
         </div>
       </div>
@@ -352,10 +708,11 @@ export default function Hero() {
               <img
                 src={coverGif}
                 alt="Atmospheric cover"
-                className="w-full h-full object-cover select-none pointer-events-none opacity-85 brightness-[0.75] contrast-[1.05]"
+                decoding="async"
+                className="w-full h-full object-cover select-none pointer-events-none opacity-75"
               />
               {/* Ambient overlay gradient for typography & button readability */}
-              <div className="absolute inset-0 bg-gradient-to-b from-black/15 via-black/35 to-[#040405]/85" />
+              <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/45 to-[#040405]/90" />
             </div>
 
             {/* Banner Foreground Content */}
@@ -375,6 +732,7 @@ export default function Hero() {
                   <img
                     src={profileImage}
                     alt="Mohd Saif Ansari"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </motion.div>
@@ -571,7 +929,7 @@ export default function Hero() {
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true, amount: 0.12 }}
               transition={{ duration: 0.45, delay: 0.02, ease: [0.25, 1, 0.5, 1] }}
-              className="flex flex-col gap-3 font-mono w-full will-change-transform transform-gpu"
+              className="flex flex-col gap-3 font-mono w-full transform-gpu"
             >
               <div className="flex items-center justify-between text-[11.5px] text-zinc-450">
                 <div className="flex items-center gap-1.5">

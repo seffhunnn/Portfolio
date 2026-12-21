@@ -92,7 +92,7 @@ export default function Certifications() {
       <div className="max-w-[1180px] mx-auto px-5 sm:px-8">
         
         {/* Section Heading */}
-        <div className="flex items-center gap-2.5 mb-2.5 sm:mb-3">
+        <div data-scroll-reveal="" className="flex items-center gap-2.5 mb-2.5 sm:mb-3">
           <span className="w-0.5 h-3.5 rounded-full bg-[var(--accent)] transition-colors duration-300" />
           <h2 className="text-[16px] sm:text-[18px] font-bold text-zinc-100 tracking-tight">
             Wall of recognition
@@ -100,7 +100,7 @@ export default function Certifications() {
         </div>
 
         {/* Top Divider */}
-        <div className="h-px w-full bg-zinc-800/60 mb-5 sm:mb-6" />
+        <div data-scroll-reveal="" style={{ '--sr-delay': '40ms' }} className="h-px w-full bg-zinc-800/60 mb-5 sm:mb-6" />
 
         {/* Responsive Carousel with Left-to-Right Entrance Animation */}
         <motion.div
@@ -108,7 +108,7 @@ export default function Certifications() {
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true, amount: 0.05 }}
           transition={{ duration: 0.4, ease: [0.25, 1, 0.5, 1] }}
-          className="max-w-[1000px] mx-auto will-change-transform transform-gpu"
+          className="max-w-[1000px] mx-auto transform-gpu"
         >
           {/* Carousel Viewport / Sliding Track */}
           <div

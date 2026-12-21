@@ -59,7 +59,7 @@ export default function Social() {
       <div className="max-w-[1180px] mx-auto px-5 sm:px-8">
         
         {/* Section Heading */}
-        <div className="flex items-center gap-2.5 mb-3 sm:mb-3.5">
+        <div data-scroll-reveal="" className="flex items-center gap-2.5 mb-3 sm:mb-3.5">
           <span className="w-0.5 h-3.5 rounded-full bg-[var(--accent)] transition-colors duration-300" />
           <h2 className="text-[16px] sm:text-[18px] font-bold text-zinc-100 tracking-tight">
             Connect
@@ -67,7 +67,7 @@ export default function Social() {
         </div>
 
         {/* Top Divider */}
-        <div className="h-px w-full bg-zinc-800/60 mb-5 sm:mb-6" />
+        <div data-scroll-reveal="" style={{ '--sr-delay': '40ms' }} className="h-px w-full bg-zinc-800/60 mb-5 sm:mb-6" />
 
         {/* 1. Centered 3-Column × 2-Row Social Grid */}
         <motion.div
@@ -75,7 +75,7 @@ export default function Social() {
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true, amount: 0.12 }}
           transition={{ duration: 0.45, delay: 0.02, ease: [0.25, 1, 0.5, 1] }}
-          className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 sm:gap-x-10 gap-y-3.5 sm:gap-y-4.5 max-w-[580px] mx-auto mb-12 sm:mb-14 select-none will-change-transform transform-gpu"
+          className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 sm:gap-x-10 gap-y-3.5 sm:gap-y-4.5 max-w-[580px] mx-auto mb-12 sm:mb-14 select-none transform-gpu"
         >
           {socialLinks.map((item) => {
             const IconComponent = item.Icon
@@ -106,7 +106,7 @@ export default function Social() {
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true, amount: 0.12 }}
           transition={{ duration: 0.45, delay: 0.05, ease: [0.25, 1, 0.5, 1] }}
-          className="flex flex-col items-center text-center space-y-3 sm:space-y-3.5 max-w-[680px] mx-auto mb-12 sm:mb-14 will-change-transform transform-gpu"
+          className="flex flex-col items-center text-center space-y-3 sm:space-y-3.5 max-w-[680px] mx-auto mb-12 sm:mb-14 transform-gpu"
         >
           <p className="text-[10.5px] font-mono text-zinc-500 uppercase tracking-widest select-none">
             GET IN TOUCH

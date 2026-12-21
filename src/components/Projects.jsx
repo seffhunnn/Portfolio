@@ -211,7 +211,7 @@ export default function Projects() {
       <div className="max-w-[1180px] mx-auto px-5 sm:px-8">
         
         {/* Section Heading */}
-        <div className="flex items-center justify-between mb-2.5 sm:mb-3">
+        <div data-scroll-reveal="" className="flex items-center justify-between mb-2.5 sm:mb-3">
           <div className="flex items-center gap-2.5">
             <span className="w-0.5 h-3.5 rounded-full bg-[var(--accent)] transition-colors duration-300" />
             <h2 className="text-[16px] sm:text-[18px] font-bold text-zinc-100 tracking-tight">
@@ -231,7 +231,7 @@ export default function Projects() {
         </div>
 
         {/* Top Divider */}
-        <div className="h-px w-full bg-zinc-800/60 mb-5 sm:mb-6" />
+        <div data-scroll-reveal="" style={{ '--sr-delay': '40ms' }} className="h-px w-full bg-zinc-800/60 mb-5 sm:mb-6" />
 
         {/* Centered Responsive Grid with Smooth Left-to-Right Landing */}
         <motion.div 
@@ -244,7 +244,14 @@ export default function Projects() {
           {/* Initial 2 Projects */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4.5 sm:gap-5">
             {initialProjects.map((project, index) => (
-              <ProjectCard key={index} project={project} />
+              <div
+                key={index}
+                data-scroll-reveal=""
+                style={{ '--sr-delay': `${45 + index * 55}ms` }}
+                className="h-full"
+              >
+                <ProjectCard project={project} />
+              </div>
             ))}
           </div>
 

@@ -126,47 +126,50 @@ function deriveState(data) {
   }
 }
 
+function readSessionCache() {
+  try {
+    const todayKey = getLocalDateKey()
+    const raw = sessionStorage.getItem(CACHE_KEY)
+    if (!raw) return null
+    const { data, ts, dayKey } = JSON.parse(raw)
+    if (
+      isValidPayload(data) &&
+      dayKey === todayKey &&
+      Date.now() - ts < CACHE_TTL_MS
+    ) {
+      return deriveState(data)
+    }
+    sessionStorage.removeItem(CACHE_KEY)
+  } catch {
+    // Ignore cache parse errors
+  }
+  return null
+}
+
 export function useGithubContributions() {
-  const [state, setState] = useState({
-    grid: null,
-    days: null,
-    monthLabels: null,
-    recentDaily: null,
-    total: null,
-    sixMonthTotal: null,
-    restrictedCount: 0,
-    loading: true,
-    error: null,
-  })
+  const [initialCache] = useState(() => readSessionCache())
+  const [state, setState] = useState(() =>
+    initialCache || {
+      grid: null,
+      days: null,
+      monthLabels: null,
+      recentDaily: null,
+      total: null,
+      sixMonthTotal: null,
+      restrictedCount: 0,
+      loading: true,
+      error: null,
+    }
+  )
 
   useEffect(() => {
+    if (initialCache) return undefined
     let cancelled = false
 
     async function load() {
       const todayKey = getLocalDateKey()
 
-      // 1. Check session cache first (validate shape, TTL, and day rollover)
-      try {
-        const raw = sessionStorage.getItem(CACHE_KEY)
-        if (raw) {
-          const { data, ts, dayKey } = JSON.parse(raw)
-          if (
-            isValidPayload(data) &&
-            dayKey === todayKey &&
-            Date.now() - ts < CACHE_TTL_MS
-          ) {
-            if (!cancelled) {
-              setState(deriveState(data))
-            }
-            return
-          }
-          sessionStorage.removeItem(CACHE_KEY)
-        }
-      } catch {
-        // Ignore cache parse errors
-      }
-
-      // 2. Fetch from secure API route
+      // Fetch from secure API route
       try {
         const res = await fetch('/api/github-contributions')
         if (!res.ok) {
@@ -206,7 +209,7 @@ export function useGithubContributions() {
 
     load()
     return () => { cancelled = true }
-  }, [])
+  }, [initialCache])
 
   return state
 }

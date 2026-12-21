@@ -8,7 +8,7 @@ export default function Skills() {
       <div className="max-w-[1180px] mx-auto px-5 sm:px-8">
         
         {/* Section Heading */}
-        <div className="flex items-center gap-2.5 mb-2.5 sm:mb-3">
+        <div data-scroll-reveal="" className="flex items-center gap-2.5 mb-2.5 sm:mb-3">
           <span className="w-0.5 h-3.5 rounded-full bg-[var(--accent)] transition-colors duration-300" />
           <h2 className="text-[16px] sm:text-[18px] font-bold text-zinc-100 tracking-tight">
             Technologies I work with
@@ -16,7 +16,7 @@ export default function Skills() {
         </div>
 
         {/* Top Divider */}
-        <div className="h-px w-full bg-zinc-800/60 mb-5 sm:mb-6" />
+        <div data-scroll-reveal="" style={{ '--sr-delay': '40ms' }} className="h-px w-full bg-zinc-800/60 mb-5 sm:mb-6" />
 
         {/* Perfectly Symmetrical Row Layout (Sorted by Quantity: Highest to Lowest) */}
         <div className="flex flex-col space-y-4 sm:space-y-4.5">
@@ -36,7 +36,7 @@ export default function Skills() {
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true, amount: 0.12 }}
                   transition={{ duration: 0.45, delay: groupIdx * 0.04, ease: [0.25, 1, 0.5, 1] }}
-                  className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-6 py-0.5 will-change-transform transform-gpu"
+                  className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-6 py-0.5 transform-gpu"
                 >
                   {/* Category Technical Label (Symmetrical Fixed Width) */}
                   <p className="text-[10px] sm:text-[10.5px] font-mono text-zinc-500 uppercase tracking-widest sm:w-36 shrink-0 select-none">

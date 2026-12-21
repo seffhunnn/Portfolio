@@ -29,6 +29,11 @@ export default function Navbar() {
   useEffect(() => {
     let scheduled = false
     let lastShowTop = false
+    let lastActive = '#hero'
+    const sectionTargets = navLinks.map((link) => ({
+      href: link.href,
+      el: document.querySelector(link.href),
+    }))
 
     const updateOnScroll = () => {
       scheduled = false
@@ -43,20 +48,27 @@ export default function Navbar() {
       if (isClickScrollingRef.current) return
 
       if (scrollY < 140) {
-        setActiveSection('#hero')
+        if (lastActive !== '#hero') {
+          lastActive = '#hero'
+          setActiveSection('#hero')
+        }
         return
       }
 
       const threshold = 150
       let current = '#hero'
-      for (const link of navLinks) {
-        const el = document.querySelector(link.href)
+      for (const item of sectionTargets) {
+        const el = item.el || document.querySelector(item.href)
         if (!el) continue
+        if (!item.el) item.el = el
         if (el.getBoundingClientRect().top <= threshold) {
-          current = link.href
+          current = item.href
         }
       }
-      setActiveSection(current)
+      if (current !== lastActive) {
+        lastActive = current
+        setActiveSection(current)
+      }
     }
 
     const handleScroll = () => {
@@ -152,7 +164,7 @@ export default function Navbar() {
           {/* Desktop Center: Floating Frosted Glass Pill Navbar with Yellow Active Indicator */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center md:justify-self-center pointer-events-auto p-1 rounded-full bg-zinc-950/75 backdrop-blur-2xl border border-white/[0.1] shadow-[0_10px_32px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.12)]"
+            className="hidden md:flex items-center md:justify-self-center pointer-events-auto p-1 rounded-full bg-zinc-950/75 backdrop-blur-md transform-gpu border border-white/[0.1] shadow-[0_10px_32px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.12)]"
           >
             <div className="flex items-center gap-0.5">
               {navLinks.map((link) => {
@@ -220,7 +232,7 @@ export default function Navbar() {
           </div>
 
           {/* Mobile Floating Glass Pill Bar */}
-          <div className="flex md:hidden items-center justify-between w-full px-4 py-2 rounded-full bg-zinc-950/80 backdrop-blur-2xl border border-white/[0.1] shadow-[0_10px_30px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.12)] pointer-events-auto">
+          <div className="flex md:hidden items-center justify-between w-full px-4 py-2 rounded-full bg-zinc-950/80 backdrop-blur-md transform-gpu border border-white/[0.1] shadow-[0_10px_30px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.12)] pointer-events-auto">
             <a
               href="#hero"
               onClick={scrollToTop}
@@ -284,7 +296,7 @@ export default function Navbar() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.98 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="fixed inset-x-4 top-[72px] z-40 md:hidden rounded-3xl bg-zinc-950/95 border border-white/[0.1] backdrop-blur-2xl shadow-[0_18px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.1)] flex flex-col p-3 gap-1.5 select-none"
+            className="fixed inset-x-4 top-[72px] z-40 md:hidden rounded-3xl bg-zinc-950/95 border border-white/[0.1] backdrop-blur-md transform-gpu shadow-[0_18px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.1)] flex flex-col p-3 gap-1.5 select-none"
           >
             {navLinks.map((link) => {
               const isActive = activeSection === link.href
